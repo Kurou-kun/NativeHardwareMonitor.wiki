@@ -59,6 +59,30 @@ expensive category.
 > **Do not use `UpdateRate`** — that's a reserved Rainmeter keyword. The option is
 > named `UpdateOverride` precisely to avoid the collision.
 
+#### `UpdateOverride` vs `UpdateDivider` — sampling vs display
+
+These are two different knobs and they do **not** conflict:
+
+- **`UpdateOverride`** (plugin) sets how often the hardware is *sampled*.
+- **`UpdateDivider`** (built-in Rainmeter) sets how often the measure is *read/displayed*
+  — it just changes how often the cached value is shown, never how often it's sampled.
+
+Set both freely: the hardware is sampled every `UpdateOverride` ms, and the meter shows
+the latest cached value every `Update × UpdateDivider`. Rate metrics (network/storage
+speed, ping) divide by real elapsed time, so they stay correct at any combination.
+
+The common mistake is reaching for the wrong one. A big `UpdateDivider` on a
+`Download` speed measure with **no** `UpdateOverride` samples only when the meter is
+read, so "speed" becomes an average over the whole divider window. Add
+`UpdateOverride=1000` and the background thread samples every 1 s while the meter still
+refreshes slowly — a true 1-second speed shown at your chosen display rate.
+
+> **`UpdateOverride` is per-category, not per-measure.** All measures of one category
+> (e.g. every `Category=GPU` measure) share one background poller running at the
+> *smallest* `UpdateOverride` set among them. Setting it on one measure sets the
+> sampling floor for the whole category. To make a single measure update *slower* on
+> screen, use `UpdateDivider` on that measure — it's free and doesn't touch sampling.
+
 ### `Debug` — default `0`
 
 Diagnostic logging to the Rainmeter log (About → Log). Never logs metric *values*.
