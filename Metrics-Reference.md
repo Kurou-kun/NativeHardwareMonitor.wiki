@@ -131,6 +131,8 @@ Identity is read from the first module (sticks are near-always identical) plus a
 | `ErrorsReceived` / `ErrorsSent` | Cumulative error counts |
 | `DiscardsReceived` / `DiscardsSent` | Cumulative discard counts |
 | `Mtu` | Interface MTU, bytes |
+| `WifiSignal` | Wi-Fi signal quality, % (0-100). Wireless adapters only; `-1` on wired/disconnected |
+| `WifiRxRate` / `WifiTxRate` | Wi-Fi receive/transmit link rate, Mbps |
 
 ### String metrics
 
@@ -140,6 +142,12 @@ Identity is read from the first module (sticks are near-always identical) plus a
 | `Description` | Adapter description (driver/model string) |
 | `PhysicalAddress` | MAC address |
 | `ConnectionStatus` | `Up` / `Down` (operational status) |
+| `Ssid` | Connected Wi-Fi network name. Empty on wired/disconnected |
+| `WifiRadioType` | Wi-Fi standard, e.g. `802.11ax`, `802.11be` |
+
+> Wi-Fi metrics come from `WlanQueryInterface` and are matched to the adapter by
+> interface GUID. They populate only for the wireless adapter that's actually
+> connected; every other adapter reads `-1` / empty.
 
 ---
 
