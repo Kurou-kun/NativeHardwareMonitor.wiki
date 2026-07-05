@@ -174,10 +174,21 @@ Rate metrics (speeds, IOPS, throughput) read from PDH counters and need **two sa
 
 Ping does **not** use `Device=`. Each measure specifies a `Host=` (hostname or IP); every distinct host becomes its own target with its own background poller. `PingInterval=` (ms, default `1000`) sets how often the ICMP echo fires.
 
+All RTT metrics are milliseconds; the min/max/avg/jitter set is computed over a rolling window of the most recent successful replies (last 20).
+
 | Metric | Description |
 |---|---|
-| `Rtt` | Round-trip time, ms. On timeout or unresolved host, reads `9999` |
+| `Rtt` | Round-trip time of the latest reply, ms. On timeout or unresolved host, reads `9999` |
 | `PacketLoss` | Packet loss, % over recent samples |
+| `MinRtt` | Lowest RTT in the window, ms (`9999` until the first reply) |
+| `MaxRtt` | Highest RTT in the window, ms |
+| `AvgRtt` | Mean RTT over the window, ms |
+| `Jitter` | Mean absolute difference between consecutive RTTs, ms — network stability |
+| `Ttl` | TTL of the last reply (hop-count hint); `0` until the first reply |
+| `PacketsSent` | Total ICMP echoes sent to this host since load |
+| `PacketsReceived` | Total successful replies since load |
+| `ResolvedIp` | *(string)* The IPv4 the host resolved to. Read with a String meter |
+| `Status` | *(string)* `reachable`, `timeout`, or `dns-fail`. Read with a String meter |
 
 ```ini
 [MeasurePing]
