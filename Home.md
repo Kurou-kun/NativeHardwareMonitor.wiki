@@ -1,6 +1,6 @@
 # NativeHardwareMonitor
 
-A native C++ [Rainmeter](https://www.rainmeter.net/) plugin that reads real-time hardware metrics — **GPU, CPU, Memory, Network, Storage, and Ping** — directly from vendor APIs (NVML, NVAPI, ADLX, ADL2) and Windows APIs (WMI, PDH, Win32). No third-party monitoring tool, no kernel driver, no service — a single DLL.
+A native C++ [Rainmeter](https://www.rainmeter.net/) plugin that reads real-time hardware metrics — **GPU, CPU, Memory, Network, Storage, Ping, Battery, System, Motherboard, and Display** — directly from vendor APIs (NVML, NVAPI, ADLX, ADL2) and Windows APIs (WMI, PDH, Win32). No third-party monitoring tool, no kernel driver, no service — a single DLL.
 
 ## Contents
 
@@ -45,8 +45,8 @@ Text=GPU: %1 °C
 
 | Option | Required | Values | Notes |
 |---|---|---|---|
-| `Category` | yes | `GPU`, `CPU`, `Memory`, `Network`, `Storage`, `Ping` | Case-insensitive |
-| `Metric` | yes | category-dependent — see [Metrics Reference](Metrics-Reference) | Case-insensitive |
+| `Category` | yes | `GPU`, `CPU`, `Memory`, `Network`, `Storage`, `Ping`, `Battery`, `System`, `Motherboard`, `Display` | Case-insensitive; short [aliases](Metrics-Reference#short-names-aliases) also accepted |
+| `Metric` | yes | category-dependent — see [Metrics Reference](Metrics-Reference) | Case-insensitive; short [aliases](Metrics-Reference#short-names-aliases) also accepted |
 | `Device` | no (default `0`) | integer index | Which GPU / core / RAM pool / adapter / disk — meaning is per-category |
 | `Host` | Ping only | hostname or IP | The target to ping. Replaces `Device=` for the Ping category |
 | `PingInterval` | Ping only (default `1000`) | milliseconds | How often the background ICMP echo fires |

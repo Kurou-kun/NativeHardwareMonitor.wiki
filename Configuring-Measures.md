@@ -18,14 +18,17 @@ Device=0
 
 ### `Category` — *required*
 
-Which subsystem. One of `GPU`, `CPU`, `Memory`, `Network`, `Storage`, `Ping`.
+Which subsystem. One of `GPU`, `CPU`, `Memory`, `Network`, `Storage`, `Ping`,
+`Battery`, `System`, `Motherboard`, `Display`. Short
+[aliases](Metrics-Reference#short-names-aliases) (e.g. `net`, `mb`, `monitor`) also work.
 An unknown category makes the measure inert (it reads `-2`) and logs a note.
 
 ### `Metric` — *required*
 
 Which reading, within the category. Values are category-dependent — see the full
-list in **[Metrics Reference](Metrics-Reference)**. An unknown metric for a valid
-category behaves like an unknown category (inert).
+list in **[Metrics Reference](Metrics-Reference)**, which also lists the short
+[aliases](Metrics-Reference#short-names-aliases) each metric accepts. An unknown metric
+for a valid category behaves like an unknown category (inert).
 
 ### `Device` — default `0`
 
@@ -39,6 +42,10 @@ Which instance. Meaning depends on the category:
 | Network | Interface index (loopback/tunnel excluded) |
 | Storage | Drive-lettered volume, sorted by drive letter |
 | Ping | **not used** — use `Host=` instead |
+| Battery | **not used** — always a single battery (`0`) |
+| System | **not used** — single machine-wide device (`0`) |
+| Motherboard | **not used** — single device (`0`), all-string identity |
+| Display | Monitor index (`0` = primary/first active monitor) |
 
 ### `Host` — Ping only
 

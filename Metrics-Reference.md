@@ -4,7 +4,9 @@ All `Category` and `Metric` values are **case-insensitive and whitespace-trimmed
 
 Units: clocks are reported in **Hz** (converted from MHz — use `AutoScale=2k` in the meter). Sizes are in **bytes**. Percentages are `0–100`.
 
-Jump to: [GPU](#gpu) · [CPU](#cpu) · [Memory](#memory) · [Network](#network) · [Storage](#storage) · [Ping](#ping)
+Jump to: [GPU](#gpu) · [CPU](#cpu) · [Memory](#memory) · [Network](#network) · [Storage](#storage) · [Ping](#ping) · [Battery](#battery) · [System](#system) · [Motherboard](#motherboard) · [Display](#display) · [Short names](#short-names-aliases)
+
+Every measure value is also readable from **Lua** script measures (`SKIN:GetMeasure(...):GetValue()` / `:GetStringValue()`); the `-1`/`-2` sentinels pass through as plain numbers. See [How It Works](How-It-Works#reading-from-lua).
 
 ---
 
@@ -209,3 +211,137 @@ Metric=Rtt
 ```
 
 See [Quirks](Quirks-and-Troubleshooting#ping-specifics) for DNS-retry and reachability behavior.
+
+---
+
+## Battery
+
+Always a **single device** (`Device=0`) representing the system battery, read driverlessly from `GetSystemPowerStatus` + `ROOT\WMI`. On a desktop with no battery, every metric reads `-1`.
+
+### Numeric metrics
+
+| Metric | Description |
+|---|---|
+| `ChargeLevel` | Charge, % (`0–100`) |
+| `Charging` | `1` charging / `0` not |
+| `AcOnline` | `1` on AC / `0` on battery |
+| `TimeToEmpty` | Runtime left, seconds (`-1` while charging or unknown) |
+| `Rate` | Charge/discharge rate, mW (signed: `+` charging, `−` discharging) |
+| `Voltage` | Battery voltage, mV |
+| `RemainingCapacity` | Current capacity, mWh |
+| `FullChargeCapacity` | Capacity at full charge, mWh |
+| `DesignCapacity` | Factory design capacity, mWh |
+| `WearLevel` | Battery wear, % = `100 × (1 − Full/Design)` |
+| `CycleCount` | Charge cycles (often `-1` — most batteries don't expose it) |
+
+### String metrics
+
+| Metric | Description |
+|---|---|
+| `Status` | `Charging` / `Discharging` / `Full` / `AC` |
+| `Chemistry` | Cell chemistry, e.g. `LION` |
+| `Manufacturer` | Battery maker |
+| `SerialNumber` | Battery serial |
+| `DeviceName` | Battery model name |
+
+---
+
+## System
+
+Single machine-wide device (`Device=0`). OS runtime + identity, all driverless.
+
+### Numeric metrics
+
+| Metric | Description |
+|---|---|
+| `Uptime` | Seconds since boot |
+| `ProcessCount` | Running processes |
+| `ThreadCount` | Total threads system-wide |
+| `HandleCount` | Total open handles system-wide |
+
+### String metrics
+
+| Metric | Description |
+|---|---|
+| `OsName` | e.g. `Microsoft Windows 11 Pro` |
+| `OsVersion` | e.g. `10.0.26200` |
+| `OsBuild` | e.g. `26200` |
+| `Hostname` | Machine name |
+| `UserName` | Logged-in user |
+| `BootTime` | Localized boot timestamp, `YYYY-MM-DD HH:MM:SS` |
+
+---
+
+## Motherboard
+
+Single device (`Device=0`). **All metrics are strings** — board/BIOS identity from WMI (`Win32_BaseBoard`, `Win32_BIOS`, `Win32_ComputerSystem`). The numeric side always reads `-1`.
+
+| Metric | Description |
+|---|---|
+| `Manufacturer` | Board maker (`Win32_BaseBoard.Manufacturer`) |
+| `Product` | Board model (`Win32_BaseBoard.Product`) |
+| `SerialNumber` | Board serial — often empty without admin |
+| `BiosVersion` | `Win32_BIOS.SMBIOSBIOSVersion` |
+| `BiosDate` | BIOS release date, `YYYY-MM-DD` |
+| `SystemManufacturer` | System maker, e.g. `ASUS` (`Win32_ComputerSystem.Manufacturer`) |
+| `SystemProduct` | System model (`Win32_ComputerSystem.Model`) |
+
+---
+
+## Display
+
+`Device=0,1,…` = one device **per active monitor**. `Count` reports the same total on every device for convenience.
+
+### Numeric metrics
+
+| Metric | Description |
+|---|---|
+| `Width` / `Height` | Current mode resolution, px |
+| `RefreshRate` | Refresh rate, Hz |
+| `BitsPerPixel` | Color depth, bpp |
+| `Primary` | `1` if this is the primary monitor, else `0` |
+| `Count` | Total active monitors (same value on every device) |
+
+### String metrics
+
+| Metric | Description |
+|---|---|
+| `Name` | Friendly monitor name, e.g. `Generic PnP Monitor` |
+| `DeviceName` | GDI device, e.g. `\.\DISPLAY1` |
+| `Resolution` | `WIDTHxHEIGHT`, e.g. `2560x1440` |
+
+---
+
+## Short names (aliases)
+
+Both `Category=` and `Metric=` accept optional **short aliases** in addition to the canonical names above. Aliases are case-insensitive and interchangeable — `Category=GPU Metric=temp` is identical to `Category=GPU Metric=Temperature`. Canonical names always keep working.
+
+### Category aliases
+
+| Canonical | Also accepts |
+|---|---|
+| `GPU` | `graphics` |
+| `CPU` | `processor` |
+| `Memory` | `mem` |
+| `Network` | `net` |
+| `Storage` | `disk`, `drives` |
+| `System` | `sys` |
+| `Motherboard` | `mb` |
+| `Display` | `monitor`, `screen` |
+
+`Ping` and `Battery` have no category alias.
+
+### Metric aliases
+
+Only metrics that have a short form are listed (canonical → alias):
+
+- **GPU:** `CoreClock`→`clock`, `MemoryClock`→`memclock`, `Temperature`→`temp`, `HotspotTemperature`→`hotspot`, `MemoryTemperature`→`memtemp`, `VramUsed`→`vram`, `FanSpeed`→`fan`, `FanSpeedRPM`→`fanrpm`, `IntakeTemperature`→`intaketemp`, `TotalBoardPower`→`tbp`, `DriverVersion`→`driver`, `VbiosVersion`→`vbios`, `PciDeviceId`→`pciid`, `MaxCoreClock`→`maxclock`, `PcieLinkGen`→`pciegen`, `PcieLinkWidth`→`pciewidth`, `EncoderUsage`→`encoder`, `DecoderUsage`→`decoder`, `PerfState`→`pstate`, `ThrottleReasons`→`throttle`
+- **CPU:** `Identifier`→`id`, `MicrocodeVersion`→`microcode`, `CoreCount`→`cores`, `ThreadCount`→`threads`, `Architecture`→`arch`
+- **Memory:** `UsedPercent`→`usedpct`, `MemoryType`→`type`, `Manufacturer`→`mfr`, `PartNumber`→`part`, `ModuleCount`→`modules`
+- **Network:** `DownloadTotal`→`dltotal`, `UploadTotal`→`ultotal`, `ReceiveLinkSpeed`→`linkspeed`, `PacketsReceived`→`rxpackets`, `PacketsSent`→`txpackets`, `ErrorsReceived`→`rxerrors`, `ErrorsSent`→`txerrors`, `DiscardsReceived`→`rxdiscards`, `DiscardsSent`→`txdiscards`, `Description`→`desc`, `PhysicalAddress`→`mac`, `ConnectionStatus`→`status`, `WifiSignal`→`signal`, `WifiRxRate`→`rxrate`, `WifiTxRate`→`txrate`, `WifiRadioType`→`radiotype`
+- **Storage:** `UsedSpace`→`used`, `FreeSpace`→`free`, `TotalSpace`→`total`, `QueueLength`→`queue`, `BusyPercent`→`busy`, `ReadsPerSec`→`readiops`, `WritesPerSec`→`writeiops`, `VolumeLabel`→`label`, `FileSystem`→`fs`, `DriveType`→`type`
+- **Ping:** `PacketLoss`→`loss`, `PacketsSent`→`sent`, `PacketsReceived`→`received`, `ResolvedIp`→`ip`
+- **Battery:** `ChargeLevel`→`charge`, `TimeToEmpty`→`timeleft`, `RemainingCapacity`→`remaining`, `FullChargeCapacity`→`fullcapacity`, `DesignCapacity`→`design`, `WearLevel`→`wear`, `CycleCount`→`cycles`, `Manufacturer`→`mfr`, `SerialNumber`→`serial`, `DeviceName`→`name`
+- **System:** `ProcessCount`→`processes`, `ThreadCount`→`threads`, `HandleCount`→`handles`, `UserName`→`user`
+- **Motherboard:** `Manufacturer`→`mfr`, `Product`→`model`, `SerialNumber`→`serial`, `BiosVersion`→`bios`, `SystemManufacturer`→`sysmfr`, `SystemProduct`→`sysmodel`
+- **Display:** `RefreshRate`→`refresh`, `BitsPerPixel`→`bpp`, `DeviceName`→`device`, `Resolution`→`res`

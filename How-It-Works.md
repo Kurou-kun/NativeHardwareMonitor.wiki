@@ -28,6 +28,26 @@ Plugin  →  Core  →  Modules  →  Resolvers  →  Providers
 is marked unsupported and surfaces as `-1`; a real zero reading stays `0`. See
 **[Quirks & Troubleshooting](Quirks-and-Troubleshooting)**.
 
+## Reading from Lua
+
+Because every reading is a normal Rainmeter measure, a
+[Script measure](https://docs.rainmeter.net/manual/lua-scripting/) can read it from Lua
+with the standard measure API — no plugin-specific support needed. Rainmeter ships
+**Lua 5.1**.
+
+```lua
+function Update()
+  local usage = SKIN:GetMeasure('MeasureGpuUsage'):GetValue()       -- numeric side
+  local name  = SKIN:GetMeasure('MeasureGpuName'):GetStringValue()  -- string side
+  if usage == -1 then usage = 0 end   -- -1 = metric unsupported on this hardware
+  return usage, name
+end
+```
+
+`GetValue()` returns the numeric side — including the `-1` (unsupported) and `-2` (error)
+sentinels as plain numbers you can test — and `GetStringValue()` returns the string side
+for identity metrics (`Name`, `Vendor`, `VolumeLabel`, …).
+
 ## Polling model
 
 By default a category is gathered in step with Rainmeter's `Update=` tick. Set
@@ -50,8 +70,8 @@ Windows DXGI/registry last resort so those are never blank. A blank cell in the
 [Metrics Reference](Metrics-Reference) support tables is a real SDK/hardware ceiling, not a
 missing fallback.
 
-The other categories (CPU, Memory, Network, Storage, Ping) each have a single Windows-API
-provider — no vendor chain.
+The other categories (CPU, Memory, Network, Storage, Ping, Battery, System, Motherboard,
+Display) each have a single Windows-API provider — no vendor chain.
 
 ## Why no driver
 
