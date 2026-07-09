@@ -61,16 +61,39 @@ total `ModuleCount`.
 runtime-tested on AMD hardware. Treat them as provisional until confirmed on an AMD GPU;
 the NVIDIA/NVML path for the same metrics is verified.
 
-## Intel (IGCL) GPU unverified
+## Intel (IGCL) GPU — help verify
 
 The entire Intel path (IGCL via `ControlLib.dll`) is implemented but **not yet
-runtime-tested on Intel hardware** — the dev machine has no Intel GPU. All metrics in the
-IGCL column of the [Metrics Reference](Metrics-Reference) are provisional until confirmed on
-an Arc/Xe GPU. Two known caveats even once verified: `EncoderUsage` and `DecoderUsage`
-return the **same** value (IGCL reports media engines combined, no encode/decode split), and
-`VbiosVersion` is often blank (Intel drivers frequently leave the firmware version
-unpopulated). Where `ControlLib.dll` is absent (no Intel driver), the provider simply
-reports no Intel device — other vendors are unaffected.
+runtime-tested on Intel hardware** — neither of the author's machines has an Intel GPU. All
+metrics in the IGCL column of the [Metrics Reference](Metrics-Reference) are provisional
+until confirmed on an Arc/Xe GPU. Two known caveats even once verified: `EncoderUsage` and
+`DecoderUsage` return the **same** value (IGCL reports media engines combined, no
+encode/decode split), and `VbiosVersion` is often blank (Intel drivers frequently leave the
+firmware version unpopulated). Where `ControlLib.dll` is absent (no Intel driver), the
+provider simply reports no Intel device — other vendors are unaffected.
+
+**Have an Intel Arc/Xe GPU? You can help confirm the readings:**
+
+1. Add `Debug=2` to a GPU measure (the bundled `plugin_test/gpu.ini` already has it), or a
+   minimal one:
+   ```ini
+   [MeasureIntelDump]
+   Measure=Plugin
+   Plugin=NativeHardwareMonitor
+   Category=GPU
+   Device=0        ; the Intel GPU's index — try 0, or 1/2 if you also have a dGPU
+   Metric=Usage
+   Debug=2
+   ```
+2. Refresh the skin and let it run a few seconds (so counter-based values like `Usage` /
+   `Power` seed past the first tick).
+3. Grab the file it writes: **`%TEMP%\NativeHardwareMonitor\GPU_dev0.txt`**
+   (paste `%TEMP%` into Explorer's address bar). It lists every GPU metric with its value.
+4. Open an issue with that file attached, plus your GPU model and driver version.
+
+Values that read `-1 (unsupported)` are expected for sensors your GPU doesn't expose;
+what's most useful is spotting anything that looks *wrong* (e.g. clocks or temps off by an
+order of magnitude, or a metric stuck at `0`).
 
 ## Ping specifics
 

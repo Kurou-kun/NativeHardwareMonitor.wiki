@@ -92,13 +92,19 @@ refreshes slowly — a true 1-second speed shown at your chosen display rate.
 
 ### `Debug` — default `0`
 
-Diagnostic logging to the Rainmeter log (About → Log). Never logs metric *values*.
+Diagnostic logging to the Rainmeter log (About → Log), plus an optional metric dump.
 
-| Value | Logs |
+| Value | Behaviour |
 |---|---|
 | `0` | Silent (plus always-on init/error events) |
-| `1` | Startup: this measure's registration |
-| `2` | All registration/reload events |
+| `1` | Log this measure's registration/reload |
+| `2` | All registration/reload events **+ dump every metric for this measure's category+device to a file** |
+
+At `Debug=2` the plugin writes `%TEMP%\NativeHardwareMonitor\<Category>_dev<N>.txt`
+(overwritten each update, throttled to ~2 s) listing every metric for that
+category and device — numeric values (with `unsupported` / `error` annotations)
+and strings. This is the file to send back when helping verify hardware the
+author can't test locally (see [Intel GPU — help verify](Quirks-and-Troubleshooting#intel-igcl-gpu--help-verify)).
 
 The plugin tracks the **max** `Debug` across all measures, so one measure at `2`
 raises verbosity globally.
