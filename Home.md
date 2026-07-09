@@ -1,6 +1,6 @@
 # NativeHardwareMonitor
 
-A native C++ [Rainmeter](https://www.rainmeter.net/) plugin that reads real-time hardware metrics — **GPU, CPU, Memory, Network, Storage, Ping, Battery, System, Motherboard, and Display** — directly from vendor APIs (NVML, NVAPI, ADLX, ADL2) and Windows APIs (WMI, PDH, Win32). No third-party monitoring tool, no kernel driver, no service — a single DLL.
+A native C++ [Rainmeter](https://www.rainmeter.net/) plugin that reads real-time hardware metrics — **GPU, CPU, Memory, Network, Storage, Ping, Battery, System, Motherboard, and Display** — directly from vendor APIs (NVML, NVAPI, ADLX, ADL2, IGCL) and Windows APIs (WMI, PDH, Win32). No third-party monitoring tool, no kernel driver, no service — a single DLL.
 
 ## Contents
 
@@ -16,6 +16,7 @@ A native C++ [Rainmeter](https://www.rainmeter.net/) plugin that reads real-time
 - [Rainmeter](https://www.rainmeter.net/) installed
 - NVIDIA GPU: NVML/NVAPI ship with the driver — nothing extra
 - AMD GPU: ADLX/ADL2 ship with the driver — nothing extra
+- Intel GPU: IGCL (`ControlLib.dll`) ships with the driver — nothing extra
 - No kernel driver, no service, no elevated install
 
 ## Install

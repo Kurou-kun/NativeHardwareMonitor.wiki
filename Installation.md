@@ -8,6 +8,7 @@ Two ways in: drop in a prebuilt DLL, or build it yourself.
 - [Rainmeter](https://www.rainmeter.net/) (64-bit — the only edition)
 - NVIDIA GPU metrics: NVML/NVAPI ship with the GeForce/Studio driver — nothing extra
 - AMD GPU metrics: ADLX/ADL2 ship with the Adrenalin driver — nothing extra
+- Intel GPU metrics: IGCL (`ControlLib.dll`) ships with the Arc/Xe driver — nothing extra
 - **No** kernel driver, **no** service, **no** elevated install. It's one DLL.
 
 ## Option A — drop in the DLL
@@ -60,5 +61,6 @@ Everything needed to build is already in `sdk/` — nothing to fetch.
 | `sdk/nvapi/` | NVIDIA API | NVIDIA fallback |
 | `sdk/adlx/` | AMD Display Library eXtended | Primary AMD GPU metrics |
 | `sdk/adl/` | AMD Display Library | Legacy AMD fallback |
+| `sdk/igcl/` | Intel Graphics Control Library | Intel GPU metrics |
 
 Next: **[Configuring Measures](Configuring-Measures)**.

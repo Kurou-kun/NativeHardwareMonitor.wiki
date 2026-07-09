@@ -12,44 +12,48 @@ Every measure value is also readable from **Lua** script measures (`SKIN:GetMeas
 
 ## GPU
 
-`Device=0,1,2…` = which GPU (0 = first detected, enumeration order). NVIDIA (NVML primary, NVAPI backup) and AMD (ADLX primary, ADL2 legacy backup) are supported simultaneously — whichever vendor(s) are present get enumerated. A metric a provider can't supply is filled from the vendor's backup provider, then from a Windows DXGI/registry last resort for `Name`/`DriverVersion`. A blank cell below is a genuine hardware/SDK ceiling, not a bug.
+`Device=0,1,2…` = which GPU (0 = first detected, enumeration order). NVIDIA (NVML primary, NVAPI backup), AMD (ADLX primary, ADL2 legacy backup), and Intel (IGCL — single driverless API via `ControlLib.dll`, no backup) are supported simultaneously — whichever vendor(s) are present get enumerated. A metric a provider can't supply is filled from the vendor's backup provider (NVIDIA/AMD only), then from a Windows DXGI/registry last resort for `Name`/`DriverVersion`. A blank cell below is a genuine hardware/SDK ceiling, not a bug.
 
 ### Numeric metrics
 
-| Metric | Description | NVML | NVAPI | ADLX | ADL2 |
-|---|---|:---:|:---:|:---:|:---:|
-| `Usage` | GPU utilization % | ✅ | ✅ | ✅ | ✅ |
-| `CoreClock` | Core clock, Hz | ✅ | ✅ | ✅ | ✅ |
-| `MemoryClock` | Memory clock, Hz | ✅ | ✅ | ✅ | ✅ |
-| `MaxCoreClock` | Max core clock, Hz | ✅ | ❌ | ❌ | ❌ |
-| `Temperature` | Core temp, °C | ✅ | ✅ | ✅ | ✅ |
-| `HotspotTemperature` | Hotspot temp, °C | ❌ | ❌ | ✅ | ❌ |
-| `MemoryTemperature` | VRAM temp, °C | ✅ | ✅ | ✅ | ❌ |
-| `IntakeTemperature` | Intake air temp, °C | ❌ | ❌ | ✅ | ❌ |
-| `VramUsed` / `VramTotal` | VRAM, bytes | ✅ | ✅ | ✅ | ❌ |
-| `FanSpeed` | Fan speed, % | ✅ | ❌ | ✅ | ✅ |
-| `FanSpeedRPM` | Fan speed, RPM | ✅ | ✅ | ❌ | ❌ |
-| `Power` | Power draw, W | ✅ | ❌ | ✅ | ❌ |
-| `PowerLimit` | Power limit, W | ✅ | ❌ | ❌ | ❌ |
-| `TotalBoardPower` | Total board power, W | ❌ | ❌ | ✅ | ❌ |
-| `Voltage` | Core voltage, mV | ❌ | ❌ | ✅ | ❌ |
-| `PcieLinkGen` | Current PCIe generation (1–5) | ✅ | ❌ | ✅¹ | ❌ |
-| `PcieLinkWidth` | Current PCIe lane count (e.g. 8, 16) | ✅ | ❌ | ✅¹ | ❌ |
-| `EncoderUsage` | NVENC video-encoder load, % | ✅ | ❌ | ❌ | ❌ |
-| `DecoderUsage` | NVDEC video-decoder load, % | ✅ | ❌ | ❌ | ❌ |
-| `PerfState` | Performance state, `0`–`15` (`0` = max) | ✅ | ❌ | ❌ | ❌ |
+| Metric | Description | NVML | NVAPI | ADLX | ADL2 | IGCL |
+|---|---|:---:|:---:|:---:|:---:|:---:|
+| `Usage` | GPU utilization % | ✅ | ✅ | ✅ | ✅ | ✅ |
+| `CoreClock` | Core clock, Hz | ✅ | ✅ | ✅ | ✅ | ✅ |
+| `MemoryClock` | Memory clock, Hz | ✅ | ✅ | ✅ | ✅ | ✅ |
+| `MaxCoreClock` | Max core clock, Hz | ✅ | ❌ | ❌ | ❌ | ✅ |
+| `Temperature` | Core temp, °C | ✅ | ✅ | ✅ | ✅ | ✅ |
+| `HotspotTemperature` | Hotspot temp, °C | ❌ | ❌ | ✅ | ❌ | ❌ |
+| `MemoryTemperature` | VRAM temp, °C | ✅ | ✅ | ✅ | ❌ | ✅ |
+| `IntakeTemperature` | Intake air temp, °C | ❌ | ❌ | ✅ | ❌ | ❌ |
+| `VramUsed` / `VramTotal` | VRAM, bytes | ✅ | ✅ | ✅ | ❌ | ✅ |
+| `FanSpeed` | Fan speed, % | ✅ | ❌ | ✅ | ✅ | ✅ |
+| `FanSpeedRPM` | Fan speed, RPM | ✅ | ✅ | ❌ | ❌ | ✅ |
+| `Power` | Power draw, W | ✅ | ❌ | ✅ | ❌ | ✅ |
+| `PowerLimit` | Power limit, W | ✅ | ❌ | ❌ | ❌ | ✅ |
+| `TotalBoardPower` | Total board power, W | ❌ | ❌ | ✅ | ❌ | ✅ |
+| `Voltage` | Core voltage, mV | ❌ | ❌ | ✅ | ❌ | ✅ |
+| `PcieLinkGen` | Current PCIe generation (1–5) | ✅ | ❌ | ✅¹ | ❌ | ✅² |
+| `PcieLinkWidth` | Current PCIe lane count (e.g. 8, 16) | ✅ | ❌ | ✅¹ | ❌ | ✅² |
+| `EncoderUsage` | NVENC video-encoder load, % | ✅ | ❌ | ❌ | ❌ | ✅³ |
+| `DecoderUsage` | NVDEC video-decoder load, % | ✅ | ❌ | ❌ | ❌ | ✅³ |
+| `PerfState` | Performance state, `0`–`15` (`0` = max) | ✅ | ❌ | ❌ | ❌ | ❌ |
 
 ¹ ADLX PCIe gen/width are implemented but **not yet runtime-tested on AMD hardware** — verify on an AMD GPU.
+² **The entire IGCL column is implemented but not yet runtime-tested on Intel hardware** — the dev machine has no Intel GPU. Verify on Arc/Xe. Sensors the hardware doesn't populate self-report as unsupported.
+³ IGCL exposes media engines **combined** (no encode/decode split), so `EncoderUsage` and `DecoderUsage` return the **same** media-engine utilization %.
 
 ### String metrics
 
-| Metric | Description | NVML | NVAPI | ADLX | ADL2 | Windows fallback |
-|---|---|:---:|:---:|:---:|:---:|:---:|
-| `Name` | GPU model name | ✅ | ✅ | ✅ | ✅ | ✅ (last resort) |
-| `DriverVersion` | Driver version | ✅ (system-wide) | ✅ | ✅ | ❌ | ✅ (last resort) |
-| `VbiosVersion` | Video BIOS version | ✅ | ✅ | ✅ | ❌ | ❌ |
-| `PciDeviceId` | PCI `vendor:device` ID, hex (e.g. `10DE:2882`) | ✅ | ✅ | ✅ | ❌ | ❌ |
-| `ThrottleReasons` | Why clocks are capped: `None` / `Idle` / `Power Limit` / `Thermal (HW)` / `Thermal (SW)` / `HW Slowdown` / … (comma-joined) | ✅ | ❌ | ❌ | ❌ | ❌ |
+| Metric | Description | NVML | NVAPI | ADLX | ADL2 | IGCL | Windows fallback |
+|---|---|:---:|:---:|:---:|:---:|:---:|:---:|
+| `Name` | GPU model name | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ (last resort) |
+| `DriverVersion` | Driver version | ✅ (system-wide) | ✅ | ✅ | ❌ | ❌ | ✅ (last resort) |
+| `VbiosVersion` | Video BIOS version | ✅ | ✅ | ✅ | ❌ | ✅⁴ | ❌ |
+| `PciDeviceId` | PCI `vendor:device` ID, hex (e.g. `10DE:2882`) | ✅ | ✅ | ✅ | ❌ | ✅ | ❌ |
+| `ThrottleReasons` | Why clocks are capped: `None` / `Idle` / `Power Limit` / `Thermal (HW)` / `Thermal (SW)` / `HW Slowdown` / `Thermal` / `Current` / `Voltage` / `Utilization` / … (comma-joined) | ✅ | ❌ | ❌ | ❌ | ✅ | ❌ |
+
+⁴ IGCL VBIOS comes from the adapter's firmware version, which Intel drivers often leave unpopulated — may be blank. IGCL `DriverVersion` is an opaque integer, so it routes to the Windows fallback instead.
 
 ---
 

@@ -61,6 +61,17 @@ total `ModuleCount`.
 runtime-tested on AMD hardware. Treat them as provisional until confirmed on an AMD GPU;
 the NVIDIA/NVML path for the same metrics is verified.
 
+## Intel (IGCL) GPU unverified
+
+The entire Intel path (IGCL via `ControlLib.dll`) is implemented but **not yet
+runtime-tested on Intel hardware** — the dev machine has no Intel GPU. All metrics in the
+IGCL column of the [Metrics Reference](Metrics-Reference) are provisional until confirmed on
+an Arc/Xe GPU. Two known caveats even once verified: `EncoderUsage` and `DecoderUsage`
+return the **same** value (IGCL reports media engines combined, no encode/decode split), and
+`VbiosVersion` is often blank (Intel drivers frequently leave the firmware version
+unpopulated). Where `ControlLib.dll` is absent (no Intel driver), the provider simply
+reports no Intel device — other vendors are unaffected.
+
 ## Ping specifics
 
 - `Rtt` is milliseconds. On a timeout **or** an unresolved host it reads `9999` — a

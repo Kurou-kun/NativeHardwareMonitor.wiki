@@ -58,14 +58,17 @@ gather never blocks Rainmeter's UI thread.
 
 ## GPU vendor fallback
 
-GPU is the only multi-provider category. NVIDIA and AMD are enumerated **simultaneously** —
-whichever card(s) are present show up. Each vendor has a primary provider and a backup:
+GPU is the only multi-provider category. NVIDIA, AMD, and Intel are enumerated
+**simultaneously** — whichever card(s) are present show up. NVIDIA and AMD have a primary
+provider and a backup; Intel is a single driverless API:
 
 - **NVIDIA:** NVML *(primary)* → NVAPI *(backup)*
 - **AMD:** ADLX *(primary)* → ADL2 *(legacy backup)*
+- **Intel:** IGCL *(single provider — `ControlLib.dll`, no backup)*
 
 Fallback is **per metric, not per card**: if the primary can't supply a given value, the
-vendor's backup fills just that one. For `Name` and `DriverVersion` there's a final
+vendor's backup fills just that one (Intel has no backup, so an unsupported Intel sensor
+just reports unsupported). For `Name` and `DriverVersion` there's a final
 Windows DXGI/registry last resort so those are never blank. A blank cell in the
 [Metrics Reference](Metrics-Reference) support tables is a real SDK/hardware ceiling, not a
 missing fallback.
@@ -75,7 +78,7 @@ Display) each have a single Windows-API provider — no vendor chain.
 
 ## Why no driver
 
-Every reading comes from a user-mode source: vendor SDKs (NVML/NVAPI/ADLX/ADL2) and
+Every reading comes from a user-mode source: vendor SDKs (NVML/NVAPI/ADLX/ADL2/IGCL) and
 Windows APIs (WMI, PDH, Win32, IP Helper, ICMP). Values that only exist behind Model-Specific
 Registers or vendor SMU telemetry — real per-core CPU voltage, true Tctl/Tdie temperature —
 would require a signed kernel driver and a service to load it. That's a permanent scope
