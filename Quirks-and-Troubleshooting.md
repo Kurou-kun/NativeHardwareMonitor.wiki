@@ -14,6 +14,37 @@ Every numeric read means one of three things:
 distinct from a real `0`: internally an unsupported metric carries `supported = false`,
 never conflated with a zero reading.
 
+## `NumOfDecimals` does nothing to a section variable
+
+`NumOfDecimals` formats a **measure's** value. A [section variable](Section-Variables) is
+already text when the meter receives it, and `Text=` does not evaluate formulas, so there
+is nothing left to round. Pass the decimals to the call instead:
+
+```ini
+Text=[NHM:CPU(usage)]      ; 13.69  - up to 3 decimals, trailing zeros trimmed
+Text=[NHM:CPU(usage,,0)]   ; 14
+Text=[NHM:CPU(usage,,15)]  ; 13.690476190476
+```
+
+The empty middle argument is the `Device`, which still defaults to `0`.
+
+## Installing over a plugin that is in use
+
+The skin installer cannot replace `%APPDATA%\Rainmeter\Plugins\NativeHardwareMonitor.dll`
+while a loaded skin is using it. It reports
+
+> Unable to create file: C:\Users\…\Rainmeter\Plugins\NativeHardwareMonitor.dll
+
+and quits, having already installed the skins and the `@Vault` copies — so the files look
+installed but the running plugin is still the old one. **Close Rainmeter before installing
+the package**, then start it again.
+
+To confirm which build is actually loaded, check the DLL's file version:
+
+```powershell
+(Get-Item "$env:APPDATA\Rainmeter\Plugins\NativeHardwareMonitor.dll").VersionInfo.FileVersion
+```
+
 ## A string metric reads `-1`
 
 String metrics (`Name`, `Vendor`, `VolumeLabel`, `ThrottleReasons`, `MemoryType`,

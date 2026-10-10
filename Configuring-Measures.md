@@ -14,6 +14,16 @@ Metric=Temperature
 Device=0
 ```
 
+A measure can also serve as a **hub** for [section variables](Section-Variables), reading
+any metric in any category without a measure of its own per value. Leave `Category=` out
+entirely for that:
+
+```ini
+[NHM]
+Measure=Plugin
+Plugin=NativeHardwareMonitor
+```
+
 ## Options
 
 ### `Category` — *required*
@@ -22,6 +32,10 @@ Which subsystem. One of `GPU`, `CPU`, `Memory`, `Network`, `Storage`, `Ping`,
 `Battery`, `System`, `Motherboard`, `Display`. Short
 [aliases](Metrics-Reference#short-names-aliases) (e.g. `net`, `mb`, `monitor`) also work.
 An unknown category makes the measure inert (it reads `-2`) and logs a note.
+
+Omitted entirely, the measure becomes a [section-variable hub](Section-Variables#the-hub-measure):
+it reads `0`, logs nothing, and answers `[MeasureName:GPU(temp)]` style calls. A
+*misspelled* `Category=` is still an error — it warns and reads `-2`.
 
 ### `Metric` — *required*
 

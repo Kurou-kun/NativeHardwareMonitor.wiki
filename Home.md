@@ -6,6 +6,7 @@ A native C++ [Rainmeter](https://www.rainmeter.net/) plugin that reads real-time
 
 - **[Installation](Installation)** — download/build, deploy the DLL, requirements.
 - **[Configuring Measures](Configuring-Measures)** — every measure option in detail.
+- **[Section Variables](Section-Variables)** — read any metric from a single measure, in a meter or from Lua.
 - **[Metrics Reference](Metrics-Reference)** — every `Category`/`Metric`, its unit, device indexing, and per-vendor support.
 - **[How It Works](How-It-Works)** — architecture, the update/polling model, per-vendor GPU fallback.
 - **[Quirks & Troubleshooting](Quirks-and-Troubleshooting)** — value semantics (`-1`/`-2`), what needs a driver, and the gotchas.
@@ -42,11 +43,29 @@ MeasureName=MeasureGpuTemp
 Text=GPU: %1 °C
 ```
 
+## One measure, every metric
+
+Since 2.1.0 a single measure can answer for every reading in the skin, instead of one
+measure per value:
+
+```ini
+[NHM]
+Measure=Plugin
+Plugin=NativeHardwareMonitor
+
+[MeterStats]
+Meter=String
+Text=[NHM:GPU(name)] — [NHM:GPU(temp)] °C — [NHM:CPU(usage,,0)] %
+DynamicVariables=1
+```
+
+Full detail: **[Section Variables](Section-Variables)**.
+
 ## Measure options (summary)
 
 | Option | Required | Values | Notes |
 |---|---|---|---|
-| `Category` | yes | `GPU`, `CPU`, `Memory`, `Network`, `Storage`, `Ping`, `Battery`, `System`, `Motherboard`, `Display` | Case-insensitive; short [aliases](Metrics-Reference#short-names-aliases) also accepted |
+| `Category` | yes* | `GPU`, `CPU`, `Memory`, `Network`, `Storage`, `Ping`, `Battery`, `System`, `Motherboard`, `Display` | Case-insensitive; short [aliases](Metrics-Reference#short-names-aliases) also accepted. *\*Omit it for a [section-variable hub measure](Section-Variables#the-hub-measure)* |
 | `Metric` | yes | category-dependent — see [Metrics Reference](Metrics-Reference) | Case-insensitive; short [aliases](Metrics-Reference#short-names-aliases) also accepted |
 | `Device` | no (default `0`) | integer index | Which GPU / core / RAM pool / adapter / disk — meaning is per-category |
 | `Host` | Ping only | hostname or IP | The target to ping. Replaces `Device=` for the Ping category |

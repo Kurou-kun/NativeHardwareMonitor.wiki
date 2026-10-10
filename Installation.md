@@ -21,6 +21,21 @@ Two ways in: drop in a prebuilt DLL, or build it yourself.
 
 That's the whole install. The plugin loads on demand when a skin uses it.
 
+## Option A2 — install the .rmskin package
+
+A release `.rmskin` carries both architecture DLLs and the `plugin_test` example skins, and
+puts a copy of the plugin in `@Vault` for later reuse. **Close Rainmeter first** — the
+installer cannot overwrite a plugin that a loaded skin is using, and it quits partway
+through if it tries. See
+[Installing over a plugin that is in use](Quirks-and-Troubleshooting#installing-over-a-plugin-that-is-in-use).
+
+Build the package yourself from a clone with:
+
+```powershell
+# after building both platforms
+.\tools\build-package.ps1
+```
+
 ## Option B — build from source
 
 **Toolchain:** Visual Studio 2022, C++17, x64. No CMake — MSBuild against the `.vcxproj` directly.

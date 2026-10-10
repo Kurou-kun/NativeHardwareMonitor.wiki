@@ -4,9 +4,14 @@ All `Category` and `Metric` values are **case-insensitive and whitespace-trimmed
 
 Units: clocks are reported in **Hz** (converted from MHz — use `AutoScale=2k` in the meter). Sizes are in **bytes**. Percentages are `0–100`.
 
+**`Count`** works in *every* category: it returns how many devices that category has, so a
+skin can clamp a `Device=` index against the real number instead of a hardcoded maximum.
+It is also the natural companion to [section variables](Section-Variables) —
+`[NHM:GPU(count)]`.
+
 Jump to: [GPU](#gpu) · [CPU](#cpu) · [Memory](#memory) · [Network](#network) · [Storage](#storage) · [Ping](#ping) · [Battery](#battery) · [System](#system) · [Motherboard](#motherboard) · [Display](#display) · [Short names](#short-names-aliases)
 
-Every measure value is also readable from **Lua** script measures (`SKIN:GetMeasure(...):GetValue()` / `:GetStringValue()`); the `-1`/`-2` sentinels pass through as plain numbers. See [How It Works](How-It-Works#reading-from-lua).
+Every measure value is also readable from **Lua** script measures (`SKIN:GetMeasure(...):GetValue()` / `:GetStringValue()`); the `-1`/`-2` sentinels pass through as plain numbers. See [How It Works](How-It-Works#reading-from-lua). Any metric listed here can equally be read without a measure of its own — see [Section Variables](Section-Variables).
 
 ---
 
@@ -304,7 +309,7 @@ Single device (`Device=0`). **All metrics are strings** — board/BIOS identity 
 | `RefreshRate` | Refresh rate, Hz |
 | `BitsPerPixel` | Color depth, bpp |
 | `Primary` | `1` if this is the primary monitor, else `0` |
-| `Count` | Total active monitors (same value on every device) |
+| `Count` | Total active monitors (same value on every device) — the universal `Count`, available in every category |
 
 ### String metrics
 
