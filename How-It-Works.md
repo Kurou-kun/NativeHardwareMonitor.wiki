@@ -50,11 +50,21 @@ for identity metrics (`Name`, `Vendor`, `VolumeLabel`, …).
 
 ## Polling model
 
-By default a category is gathered in step with Rainmeter's `Update=` tick. Set
+**Since 2.1.4 every category is gathered on its own background thread**, whether or not a
+skin asks for it, at 1 s by default. Set
 [`UpdateOverride=<ms>`](Configuring-Measures#updateoverride--default-0-follow-rainmeter)
-on a measure and that category is instead polled on a background thread at that rate,
-independent of the skin — so a fast network readout can live under a slow skin, and the
-gather never blocks Rainmeter's UI thread.
+on a measure to tighten that cadence for its category — so a fast network readout can live
+under a slow skin.
+
+A measure read is only ever a cache read, and it never waits: `GetValue`/`GetString` take
+the category lock with a 2 ms timeout and return the value last reported if a gather holds
+it. That is deliberate. Before 2.1.4, a category with no `UpdateOverride` was gathered
+inline from the measure read — on Rainmeter's own thread, holding the lock — so provider
+initialisation and every vendor call ran there, and one slow NVML or ADL call froze the
+whole application. Nothing in the plugin calls a driver from Rainmeter's thread now.
+
+The trade is freshness: with no override, a value can be up to a second old, and a metric
+read right after a skin loads can return `-1` for a tick until the first gather completes.
 
 ## GPU vendor fallback
 

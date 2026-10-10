@@ -28,6 +28,54 @@ Text=[NHM:CPU(usage,,15)]  ; 13.690476190476
 
 The empty middle argument is the `Device`, which still defaults to `0`.
 
+## Rainmeter freezes and never comes back — fixed in 2.1.4
+
+**Symptom.** Rainmeter stops responding completely. The skins stay on screen, the tray icon
+does nothing, the CPU sits idle, and `Rainmeter.log` ends mid-tick with no error. `!Quit`
+never returns, so the process has to be killed. It happens whenever Rainmeter **unloads the
+plugin**: a skin refresh that removes the last NativeHardwareMonitor measure, `!Quit`, or a
+Skin Installer package that needs to replace the DLL — which is why it most often shows up
+right after an install with *load included skins* checked.
+
+**Cause.** The ADLX SDK ships its `ADLXHelper` as a file-scope global, and its destructor
+calls `ADLXTerminate()`. That ran during `DllMain(DLL_PROCESS_DETACH)`, with the Windows
+loader lock held, and `ADLXTerminate` waits there on an `amdadlx64` worker thread that
+cannot finish until the lock is released — a deadlock with no timeout:
+
+```
+Rainmeter -> KERNELBASE!FreeLibrary -> ntdll!LdrUnloadDll -> LdrpProcessDetachNode
+  -> NativeHardwareMonitor!dllmain_crt_process_detach -> ucrtbase!execute_onexit_table
+  -> dynamic atexit destructor for 'g_ADLX' -> ADLXHelper::Terminate
+  -> amdadlx64!ADLXTerminate -> atiadlxx!ADL2_FeatureSync_Stop -> NtWaitForSingleObject
+```
+
+The same teardown could instead crash: freeing a module while a gather was still in flight
+produced access violations inside `nvml.dll`.
+
+**Fix: upgrade to 2.1.4 or later.** It does no vendor-API teardown at unload at all, and it
+no longer calls a driver from Rainmeter's own thread — every category polls on its own
+thread, and a measure read never waits on hardware. Remember that a running Rainmeter keeps
+the old DLL mapped, so close it first (see
+[Installing over a plugin that is in use](#installing-over-a-plugin-that-is-in-use)) —
+otherwise the build still loaded is the one that freezes.
+
+**If you see a freeze on 2.1.4 or later**, it is worth reporting with evidence. Windows
+records the faulting module for free:
+
+```powershell
+Get-WinEvent -FilterHashtable @{LogName='Application'; Id=1001; StartTime=(Get-Date).AddHours(-12)} |
+  Where-Object { $_.Message -match 'APPCRASH|AppHang' } |
+  ForEach-Object { $_.TimeCreated; $_.Message -split "`n" | Select-Object -First 12 }
+```
+
+`P1` is the application, `P4` the faulting module, `P7` the exception code. For a live hang,
+a stack is better still — attach read-only with `cdb` (WinDbg, `winget install
+Microsoft.WinDbg`) so the hung process survives:
+
+```powershell
+cdbX64.exe -pv -p <pid> -c "~0kn; q"
+```
+
 ## Installing over a plugin that is in use
 
 The skin installer cannot replace `%APPDATA%\Rainmeter\Plugins\NativeHardwareMonitor.dll`
@@ -37,7 +85,9 @@ while a loaded skin is using it. It reports
 
 and quits, having already installed the skins and the `@Vault` copies — so the files look
 installed but the running plugin is still the old one. **Close Rainmeter before installing
-the package**, then start it again.
+the package**, then start it again. On builds before 2.1.4 this also matters because the old
+plugin is the one that deadlocks on unload — see
+[Rainmeter freezes and never comes back](#rainmeter-freezes-and-never-comes-back--fixed-in-214).
 
 To confirm which build is actually loaded, check the DLL's file version:
 
