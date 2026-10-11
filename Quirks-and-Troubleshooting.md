@@ -28,6 +28,43 @@ Text=[NHM:CPU(usage,,15)]  ; 13.690476190476
 
 The empty middle argument is the `Device`, which still defaults to `0`.
 
+## A device index clamped against the device count lands on -2 — fixed in 2.1.8
+
+Scrolling a device selector quickly could drive the index to -2 and every reading to -1.
+A skin that clamps against the count:
+
+```ini
+Clamp(#device# + 1, 0, [NHM:GPU(count)] - 1)
+```
+
+depends on `count` never being negative, and before 2.1.8 it could be. `GetValue` returns
+a measure's last reported value when it cannot take the module lock within 2 ms, and a
+freshly registered handle's last value is -1 — so rapid scrolling, which registers a new
+handle per device touched while the poller is gathering, could see `count` as -1 and turn
+the clamp into `Clamp(x, 0, -2)`.
+
+**Fixed in 2.1.8:** a device count needs no hardware snapshot, so the poller publishes it
+and `GetValue` answers it before taking any lock. It is 0 until the first gather lands and
+the true count afterwards — never negative.
+
+**Floor it anyway in your own skins.** `Max(0, [NHM:GPU(count)] - 1)` costs nothing and
+means a count of 0 cannot become an index of -1:
+
+```ini
+MouseScrollUpAction=[!SetVariable device "(Clamp(#device# + 1, 0, Max(0, [NHM:GPU(count)] - 1)))"][!UpdateMeasure *][!UpdateMeter *][!Redraw]
+```
+
+## A metric reads -1 right after the skin loads
+
+Every category is gathered on a background thread, and before 2.1.8 that thread waited a
+full interval before its *first* gather — so a freshly loaded skin could read -1 for up to
+a second, and a device count could still be unknown after the skin was on screen. Since
+2.1.8 the poller gathers first and waits afterwards; the count is correct within about
+120 ms of a refresh.
+
+A metric that stays -1 after that is genuinely unsupported on your hardware. Use `Debug=2`
+to see the whole category at once.
+
 ## Rainmeter crashes when the last measure goes away — fixed in 2.1.5
 
 Deactivating the only skin that used NativeHardwareMonitor killed Rainmeter outright.
