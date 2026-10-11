@@ -9,6 +9,8 @@ A native C++ [Rainmeter](https://www.rainmeter.net/) plugin that reads real-time
 - **[Section Variables](Section-Variables)** — read any metric from a single measure, in a meter or from Lua.
 - **[Metrics Reference](Metrics-Reference)** — every `Category`/`Metric`, its unit, device indexing, and per-vendor support.
 - **[How It Works](How-It-Works)** — architecture, the update/polling model, per-vendor GPU fallback.
+- **[AMD without ADLX](AMD-without-ADLX)** — what an older AMD driver or an integrated GPU
+  actually reports, measured on two chips, and how to find out for yours.
 - **[Quirks & Troubleshooting](Quirks-and-Troubleshooting)** — value semantics (`-1`/`-2`), what needs a driver, and the gotchas.
 
 ## Requirements

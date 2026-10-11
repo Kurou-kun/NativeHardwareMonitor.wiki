@@ -50,7 +50,8 @@ not on the plugin: a discrete card reports `TEMPERATURE_EDGE`, an APU often repo
 edge nor hotspot but does report GFX and SOC temperatures. `Temperature` takes the first of
 EDGE → GFX → SOC → HOTSPOT that answers. Drivers older than PMLog export no such call at all,
 and then ADL2 is back to usage, both clocks and fan. Measured on a Raphael iGPU: 14 live
-metrics where 2.1.5 produced 4.
+metrics where 2.1.5 produced 4. Measured coverage for two chips, and how to probe your own, is in
+[AMD without ADLX](AMD-without-ADLX).
 
 ² ADLX PCIe gen/width are implemented but **not yet runtime-tested on AMD hardware** — verify
 on an AMD GPU. The ADL2 PMLog equivalents (`BUS_SPEED` / `BUS_LANES`) *are* tested, and read
