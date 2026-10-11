@@ -74,12 +74,20 @@ provider and a backup; Intel is a single driverless API:
 
 - **NVIDIA:** NVML *(primary)* → NVAPI *(backup)*
 - **AMD:** ADLX *(primary)* → ADL2 *(legacy backup, Overdrive5 + PMLog since 2.1.6)*
-- **Intel:** IGCL *(single provider — `ControlLib.dll`, no backup)*
+- **Intel:** IGCL *(single provider — `ControlLib.dll`, no vendor backup)*
+- **Any vendor:** Windows' own GPU counters *(since 2.1.6, behind all of the above)*
 
 Fallback is **per metric, not per card**: if the primary can't supply a given value, the
-vendor's backup fills just that one (Intel has no backup, so an unsupported Intel sensor
-just reports unsupported). For `Name` and `DriverVersion` there's a final
-Windows DXGI/registry last resort so those are never blank. A blank cell in the
+vendor's backup fills just that one. Behind every vendor sits `WinApiGpuProvider`, which
+reads the `GPU Engine` and `GPU Adapter Memory` performance counters — the ones Task
+Manager shows — plus DXGI for the memory totals, matched to a card by adapter LUID. It
+supplies only `Usage`, `VramUsed` and `VramTotal`, and it is merged last so a real vendor
+reading always wins, but it means those three work on hardware no SDK covers: an AMD GPU
+with no ADLX, an Intel GPU with no `ControlLib.dll`, anything whose SDK is missing or too
+old. Temperature, power, voltage and fan are not offered there and will not be — Windows
+has no source for them without a kernel driver, which is the thing this plugin exists so
+you do not need. For `Name` and `DriverVersion` there's a final Windows DXGI/registry last
+resort so those are never blank. A blank cell in the
 [Metrics Reference](Metrics-Reference) support tables is a real SDK/hardware ceiling, not a
 missing fallback.
 
