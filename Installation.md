@@ -23,8 +23,12 @@ That's the whole install. The plugin loads on demand when a skin uses it.
 
 ## Option A2 — install the .rmskin package
 
-A release `.rmskin` carries both architecture DLLs and the `plugin_test` example skins, and
-puts a copy of the plugin in `@Vault` for later reuse. **Close Rainmeter first** — the
+A release `.rmskin` carries both architecture DLLs and the `NHM` skins, and
+puts a copy of the plugin in `@Vault` for later reuse. It opens **`NHM\overview.ini`** when it
+finishes — one panel with CPU, memory, GPU, network and drive at a glance. The per-category
+skins (`gpu.ini`, `cpu.ini`, `network.ini`, …) install alongside it as variants of the same
+config: they show every metric the plugin exposes, with `Debug=2` set, and are what to open
+when something needs diagnosing. **Close Rainmeter first** — the
 installer cannot overwrite a plugin that a loaded skin is using, and it quits partway
 through if it tries. See
 [Installing over a plugin that is in use](Quirks-and-Troubleshooting#installing-over-a-plugin-that-is-in-use).

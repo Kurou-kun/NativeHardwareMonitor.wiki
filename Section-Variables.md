@@ -135,7 +135,7 @@ value the script touches:
 local usage = SKIN:GetMeasure('Measure_Usage'):GetValue()
 ```
 
-Both read the same snapshot and return the same numbers. `package/Skins/plugin_test/lua.ini`
+Both read the same snapshot and return the same numbers. `package/Skins/NHM/lua.ini`
 in the repo runs the two side by side and logs them.
 
 ## Cost

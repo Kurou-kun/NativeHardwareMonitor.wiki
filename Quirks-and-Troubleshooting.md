@@ -28,6 +28,30 @@ Text=[NHM:CPU(usage,,15)]  ; 13.690476190476
 
 The empty middle argument is the `Device`, which still defaults to `0`.
 
+## Rainmeter crashes when the last measure goes away — fixed in 2.1.5
+
+Deactivating the only skin that used NativeHardwareMonitor killed Rainmeter outright.
+Refreshing until no NHM measure was left did the same. Windows Error Reporting named it:
+
+```
+P1: Rainmeter.exe
+P4: NativeHardwareMonitor.dll_unloaded
+P5: 2.1.4.0
+P8: c0000005
+```
+
+`dll_unloaded` is the whole story. Rainmeter calls `FreeLibrary` on a plugin the moment its
+last measure disappears. 2.1.4 moved every category onto its own polling thread and stopped
+joining those threads at unload — that is what fixed the freeze above — but nothing else
+stopped them either, so the unload pulled the code out from under threads still running it.
+The crash was the direct cost of the freeze fix.
+
+**Fix: upgrade to 2.1.5 or later.** The module is pinned now, so Rainmeter's unload is a
+no-op and the plugin's code stays mapped for the life of the process; dropping the last
+measure also stops every poller, so a pinned plugin with no measures does no work and calls
+no driver. Nothing is lost by pinning — a DLL a loaded skin has mapped was never replaceable
+anyway, which is why you close Rainmeter before installing.
+
 ## Rainmeter freezes and never comes back — fixed in 2.1.4
 
 **Symptom.** Rainmeter stops responding completely. The skins stay on screen, the tray icon
@@ -155,7 +179,7 @@ provider simply reports no Intel device — other vendors are unaffected.
 
 **Have an Intel Arc/Xe GPU? You can help confirm the readings:**
 
-1. Add `Debug=2` to a GPU measure (the bundled `plugin_test/gpu.ini` already has it), or a
+1. Add `Debug=2` to a GPU measure (the bundled `NHM/gpu.ini` already has it), or a
    minimal one:
    ```ini
    [MeasureIntelDump]

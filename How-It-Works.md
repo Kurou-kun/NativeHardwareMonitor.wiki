@@ -73,7 +73,7 @@ GPU is the only multi-provider category. NVIDIA, AMD, and Intel are enumerated
 provider and a backup; Intel is a single driverless API:
 
 - **NVIDIA:** NVML *(primary)* → NVAPI *(backup)*
-- **AMD:** ADLX *(primary)* → ADL2 *(legacy backup)*
+- **AMD:** ADLX *(primary)* → ADL2 *(legacy backup, Overdrive5 + PMLog since 2.1.6)*
 - **Intel:** IGCL *(single provider — `ControlLib.dll`, no backup)*
 
 Fallback is **per metric, not per card**: if the primary can't supply a given value, the
