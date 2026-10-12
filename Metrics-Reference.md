@@ -25,6 +25,7 @@ Every measure value is also readable from **Lua** script measures (`SKIN:GetMeas
 |---|---|:---:|:---:|:---:|:---:|:---:|:---:|
 | `Usage` | GPU utilization % | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | `CoreClock` | Core clock, Hz | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ |
+| `EffectiveClock` | Effective (averaged) core clock, Hz — see below | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | `MemoryClock` | Memory clock, Hz | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ |
 | `MaxCoreClock` | Max core clock, Hz | ✅ | ❌ | ❌ | ❌ | ✅ | ❌ |
 | `Temperature` | Core temp, °C | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ |
@@ -58,6 +59,25 @@ on an AMD GPU. The ADL2 PMLog equivalents (`BUS_SPEED` / `BUS_LANES`) *are* test
 PCIe 3.0 x16 on the dev machine's iGPU.
 ³ **The entire IGCL column is implemented but not yet runtime-tested on Intel hardware** — the dev machine has no Intel GPU. Verify on Arc/Xe. Sensors the hardware doesn't populate self-report as unsupported.
 ⁴ IGCL exposes media engines **combined** (no encode/decode split), so `EncoderUsage` and `DecoderUsage` return the **same** media-engine utilization %.
+
+#### `CoreClock` vs `EffectiveClock` (NVIDIA, since 2.2.3)
+
+They are two different measurements and both are real:
+
+- **`CoreClock`** is the P-state clock — the number MSI Afterburner, GPU-Z and HWiNFO show, read
+  from NVAPI.
+- **`EffectiveClock`** is what NVML reports for the graphics clock, which is the sensor HWiNFO
+  calls *GPU Effective Clock*: an averaged figure.
+
+On a card that is awake they are the same number. On a **power-gated laptop dGPU** they are not:
+an idle Optimus GTX 1650 reported 9 MHz where Afterburner showed 300. `nvidia-smi` agreed with
+NVML, so neither tool was wrong — they were reading different things. The plugin therefore
+ignores an NVML clock below 100 MHz for `CoreClock` and takes NVAPI's instead, while publishing
+NVML's reading as `EffectiveClock`.
+
+The 100 MHz floor is deliberately low: a desktop RTX 4060 idles at a legitimate 210 MHz.
+`EffectiveClock` is NVIDIA-only — AMD exposes no such sensor, and Intel's `efficient` frequency
+is a different quantity (the efficient *minimum*, not a measurement).
 
 ### String metrics
 
@@ -179,7 +199,7 @@ Identity is read from the first module (sticks are near-always identical) plus a
 
 ## Storage
 
-`Device=0,1,2…` = drive-lettered volume, sorted by drive letter. Volumes without a drive letter are not enumerated.
+`Device=0,1,2…` = a drive-lettered volume, sorted by drive letter, **followed by any disk that carries no mounted volume** (since 2.2.0 — a Linux partition, an unformatted disk). A letterless disk reports `Temperature` and the read/write counters; its space and string metrics read `-1`, because there is no volume to ask.
 
 ### Numeric metrics
 
@@ -191,6 +211,7 @@ Identity is read from the first module (sticks are near-always identical) plus a
 | `QueueLength` | Average disk queue length (unitless) |
 | `BusyPercent` | Disk busy %, `100 − idle%` |
 | `UsedSpace` / `FreeSpace` / `TotalSpace` | Bytes |
+| `Temperature` | Drive temperature, °C — see below (since 2.2.0) |
 
 ### String metrics
 
@@ -201,6 +222,12 @@ Identity is read from the first module (sticks are near-always identical) plus a
 | `DriveType` | `Fixed` / `Removable` / `Network` / `CD-ROM` / `RAM Disk` |
 
 Rate metrics (speeds, IOPS, throughput) read from PDH counters and need **two samples** — expect a garbage/zero value on the very first update cycle.
+
+#### `Temperature` — support is per drive, not per bus
+
+Read from the drive itself via `IOCTL_STORAGE_QUERY_PROPERTY`, with no kernel driver and **no administrator** — the handle is opened with zero access rights, which is all a property query needs.
+
+A drive whose firmware does not implement it answers `ERROR_IO_DEVICE` and the metric reads `-1`; the plugin asks once per drive and then remembers. **Two NVMe drives in the same machine can disagree** — on the development machine one answers 43 °C and the other does not — so test rather than assume. Temperature belongs to the physical disk, so every volume on one drive reports the same reading.
 
 ---
 
@@ -359,7 +386,7 @@ Both `Category=` and `Metric=` accept optional **short aliases** in addition to 
 
 Only metrics that have a short form are listed (canonical → alias):
 
-- **GPU:** `CoreClock`→`clock`, `MemoryClock`→`memclock`, `Temperature`→`temp`, `HotspotTemperature`→`hotspot`, `MemoryTemperature`→`memtemp`, `VramUsed`→`vram`, `FanSpeed`→`fan`, `FanSpeedRPM`→`fanrpm`, `IntakeTemperature`→`intaketemp`, `TotalBoardPower`→`tbp`, `DriverVersion`→`driver`, `VbiosVersion`→`vbios`, `PciDeviceId`→`pciid`, `MaxCoreClock`→`maxclock`, `PcieLinkGen`→`pciegen`, `PcieLinkWidth`→`pciewidth`, `EncoderUsage`→`encoder`, `DecoderUsage`→`decoder`, `PerfState`→`pstate`, `ThrottleReasons`→`throttle`
+- **GPU:** `CoreClock`→`clock`, `EffectiveClock`→`effclock`, `MemoryClock`→`memclock`, `Temperature`→`temp`, `HotspotTemperature`→`hotspot`, `MemoryTemperature`→`memtemp`, `VramUsed`→`vram`, `FanSpeed`→`fan`, `FanSpeedRPM`→`fanrpm`, `IntakeTemperature`→`intaketemp`, `TotalBoardPower`→`tbp`, `DriverVersion`→`driver`, `VbiosVersion`→`vbios`, `PciDeviceId`→`pciid`, `MaxCoreClock`→`maxclock`, `PcieLinkGen`→`pciegen`, `PcieLinkWidth`→`pciewidth`, `EncoderUsage`→`encoder`, `DecoderUsage`→`decoder`, `PerfState`→`pstate`, `ThrottleReasons`→`throttle`
 - **CPU:** `Identifier`→`id`, `MicrocodeVersion`→`microcode`, `CoreCount`→`cores`, `ThreadCount`→`threads`, `Architecture`→`arch`
 - **Memory:** `UsedPercent`→`usedpct`, `MemoryType`→`type`, `Manufacturer`→`mfr`, `PartNumber`→`part`, `ModuleCount`→`modules`
 - **Network:** `DownloadTotal`→`dltotal`, `UploadTotal`→`ultotal`, `ReceiveLinkSpeed`→`linkspeed`, `PacketsReceived`→`rxpackets`, `PacketsSent`→`txpackets`, `ErrorsReceived`→`rxerrors`, `ErrorsSent`→`txerrors`, `DiscardsReceived`→`rxdiscards`, `DiscardsSent`→`txdiscards`, `Description`→`desc`, `PhysicalAddress`→`mac`, `ConnectionStatus`→`status`, `WifiSignal`→`signal`, `WifiRxRate`→`rxrate`, `WifiTxRate`→`txrate`, `WifiRadioType`→`radiotype`

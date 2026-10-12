@@ -179,6 +179,20 @@ field is a legacy placeholder, so it returns `-1` even where a number might appe
 tools (those tools use a driver). This is a BIOS/WMI limitation a driverless fix can't
 solve anyway.
 
+**The Windows-side routes were measured, not assumed** (2026-10-12, Ryzen 7 9700X on an MSI
+AM5 board). `MSAcpi_ThermalZoneTemperature` answered *not supported*; Windows had enumerated
+**zero ACPI thermal-zone devices**, so the board declares no `_TZ` and the `Thermal Zone
+Information` PDH counter set and `Win32_TemperatureProbe` were empty for the same reason;
+`root/Hardware`'s CIM sensors (the SMASH profile that server BMCs populate) held nothing; and
+AMD's PMLog block does not mark `TEMPERATURE_CPU` supported on a Raphael iGPU. Elevation does
+not help — it cannot conjure an ACPI object the firmware never declared.
+
+`tools/cpu_temp_probe.ps1` in the repository runs all of those checks. **A laptop or OEM
+desktop may differ**, since those usually do declare a thermal zone, and an AMD APU whose
+driver answers PMLog sensor 32 would be a genuine driverless reading — if yours does, say so on
+[issue #6](https://github.com/Kurou-kun/NativeHardwareMonitor/issues/6) and it becomes
+buildable.
+
 ## First reading is garbage/zero (rate metrics)
 
 Storage speeds/IOPS/throughput and other PDH-counter-based rates need **two samples** to
