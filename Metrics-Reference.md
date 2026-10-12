@@ -9,6 +9,24 @@ skin can clamp a `Device=` index against the real number instead of a hardcoded 
 It is also the natural companion to [section variables](Section-Variables) —
 `[NHM:GPU(count)]`.
 
+**`ProviderStatus`** (alias `provider`, since 2.2.7) works in every category too, and answers
+what `-1` on an ordinary metric cannot — whether this category has a working provider at all:
+
+| Value | Meaning |
+|:---:|---|
+| `1` | provider initialised and gathering |
+| `0` | not up yet — nothing has triggered initialisation, or the first gather is still in flight |
+| `-1` | no provider on this machine: the vendor SDK is absent, or initialisation failed |
+
+`-1` on a metric means any of four things — the sensor is absent, the SDK is missing, the call
+failed, or the first gather has not landed. With this, a skin can tell "this card has no
+hotspot sensor" from "there is no Intel driver on this machine" and show a message instead of
+a number that looks like a bug. It is read without the module lock, so it cannot itself come
+back as a stale `-1`.
+
+It is **not** called `Status`: Battery and Ping already use that name for a string metric of
+their own, which is unchanged.
+
 Jump to: [GPU](#gpu) · [CPU](#cpu) · [Memory](#memory) · [Network](#network) · [Storage](#storage) · [Ping](#ping) · [Battery](#battery) · [System](#system) · [Motherboard](#motherboard) · [Display](#display) · [Short names](#short-names-aliases)
 
 Every measure value is also readable from **Lua** script measures (`SKIN:GetMeasure(...):GetValue()` / `:GetStringValue()`); the `-1`/`-2` sentinels pass through as plain numbers. See [How It Works](How-It-Works#reading-from-lua). Any metric listed here can equally be read without a measure of its own — see [Section Variables](Section-Variables).
@@ -386,6 +404,7 @@ Both `Category=` and `Metric=` accept optional **short aliases** in addition to 
 
 Only metrics that have a short form are listed (canonical → alias):
 
+- **Every category:** `Count`→`devicecount`, `ProviderStatus`→`provider`
 - **GPU:** `CoreClock`→`clock`, `EffectiveClock`→`effclock`, `MemoryClock`→`memclock`, `Temperature`→`temp`, `HotspotTemperature`→`hotspot`, `MemoryTemperature`→`memtemp`, `VramUsed`→`vram`, `FanSpeed`→`fan`, `FanSpeedRPM`→`fanrpm`, `IntakeTemperature`→`intaketemp`, `TotalBoardPower`→`tbp`, `DriverVersion`→`driver`, `VbiosVersion`→`vbios`, `PciDeviceId`→`pciid`, `MaxCoreClock`→`maxclock`, `PcieLinkGen`→`pciegen`, `PcieLinkWidth`→`pciewidth`, `EncoderUsage`→`encoder`, `DecoderUsage`→`decoder`, `PerfState`→`pstate`, `ThrottleReasons`→`throttle`
 - **CPU:** `Identifier`→`id`, `MicrocodeVersion`→`microcode`, `CoreCount`→`cores`, `ThreadCount`→`threads`, `Architecture`→`arch`
 - **Memory:** `UsedPercent`→`usedpct`, `MemoryType`→`type`, `Manufacturer`→`mfr`, `PartNumber`→`part`, `ModuleCount`→`modules`

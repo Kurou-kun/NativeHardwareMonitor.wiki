@@ -1,18 +1,18 @@
 # How It Works
 
-One DLL, five layers, no shared mutable state between the SDK code and the Rainmeter
+One DLL, four layers, no shared mutable state between the SDK code and the Rainmeter
 boundary. Each layer only knows about the one below it.
 
 ```
-Plugin  →  Core  →  Modules  →  Resolvers  →  Providers
+Plugin  →  Core  →  Module  →  Providers
 ```
 
 | Layer | Location | Job | Knows about |
 |---|---|---|---|
 | **Plugin** | `source/Plugin/` | Rainmeter entry points (`Initialize`/`Reload`/`Update`/`Finalize`/`GetString`). Reads measure options, hands them to Core. | Rainmeter only — no hardware |
 | **Core** | `source/Core/` | `HardwareCore` singleton + poller. Deduplicates the gather so each category is read once per tick; `GetValue`/`GetString` are pure cache reads. | Modules only — no SDKs |
-| **Modules** | `source/Modules/<Cat>/` | One per category. Owns the per-device `Snapshot[]` cache; answers metric queries from it. | Its Resolver — no SDKs |
-| **Resolvers** | `source/Modules/<Cat>/` | The vendor-aware priority chain. At init, assigns each device to the provider that wins for it. | Providers |
+| **Module** | `source/Core/Module.h` | **One class, shared by all ten categories.** Owns the per-device `Snapshot[]` cache and answers metric queries from it. Built with the provider its category uses. | Its provider — no SDKs |
+| *GpuResolver* | `source/Modules/GPU/` | The one exception, and an `IProvider` itself so the Module holds it like any other: the vendor-aware priority chain that assigns each GPU to the provider that wins for it, merges a backup's metrics into the gaps, and puts Windows' own counters behind both. | Providers |
 | **Providers** | `source/Providers/<SDK>/` | Leaf nodes. **The only place an SDK is touched.** | One SDK each |
 
 ## The read path, one tick
@@ -21,8 +21,14 @@ Plugin  →  Core  →  Modules  →  Resolvers  →  Providers
 2. Core makes sure the owning module has gathered this tick (once, shared across every
    measure of that category), then returns the cached value. No SDK call happens inside
    `GetValue` — gathering and reading are separated.
-3. A module gathers by asking, per device, the provider the Resolver picked for it, which
-   fills a `Snapshot` (a `metricId → {value, supported}` map).
+3. The module gathers by asking its provider, per device, to fill a `Snapshot` (a
+   `metricId → {value, supported}` map). For GPU that provider is `GpuResolver`, which
+   forwards to whichever vendor SDK won that device and merges in what the primary left
+   unset.
+
+**Until 2.2.6 every category carried a `Module` and a `Resolver` class of its own.** Nine of
+the ten pairs were identical boilerplate — they differed only in which provider they named —
+so they are one class now, and the layer count went from five to four.
 
 `supported = false` is **not** `value = 0`. A metric the hardware genuinely can't report
 is marked unsupported and surfaces as `-1`; a real zero reading stays `0`. See
