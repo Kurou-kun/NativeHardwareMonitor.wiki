@@ -120,6 +120,28 @@ category and device — numeric values (with `unsupported` / `error` annotations
 and strings. This is the file to send back when helping verify hardware the
 author can't test locally (see [Intel GPU — help verify](Quirks-and-Troubleshooting#intel-igcl-gpu--help-verify)).
 
+The header carries the provider chain as it initialised, and **since 2.2.9 every value names
+the API that produced it**:
+
+```
+--- providers ---
+  NvmlProvider: initialized (1 device(s))
+  GpuResolver: NVML initialized (1 device(s)), NVAPI available as metric backup
+  ...
+
+Usage               = 34  [NVML]
+CoreClock           = 5.1e+08  [NVAPI]
+EffectiveClock      = 4.95e+08  [NVML]
+HotspotTemperature  = -1  (unsupported)
+VramUsed            = 6.29146e+06  [ADLX]
+Name                = "NVIDIA GeForce RTX 4060"
+```
+
+Those names are the useful part of a bug report: a GPU metric can come from any of NVML, NVAPI,
+ADLX, ADL2, IGCL or `Windows` (the performance counters), and a number that looks wrong usually
+means one specific API is answering oddly rather than that the plugin converted it badly. An
+unsupported metric has no source, because nothing produced it.
+
 The plugin tracks the **max** `Debug` across all measures, so one measure at `2`
 raises verbosity globally.
 

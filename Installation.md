@@ -28,7 +28,10 @@ puts a copy of the plugin in `@Vault` for later reuse. It opens **`NHM\overview.
 finishes — one panel with CPU, memory, GPU, network and drive at a glance. The per-category
 skins (`gpu.ini`, `cpu.ini`, `network.ini`, …) install alongside it as variants of the same
 config: they show every metric the plugin exposes, with `Debug=2` set, and are what to open
-when something needs diagnosing. **Close Rainmeter first** — the
+when something needs diagnosing. Since 2.2.9 `gpu.ini`, `cpu.ini` and `network.ini` start with
+a variable — `device=0`, and `adapter=0` for the network one — that every measure in the file
+reads, so pointing the whole skin at a second GPU, a different CPU core or another adapter is
+one edit and a refresh. (`display.ini` instead shows two monitors side by side on purpose.) **Close Rainmeter first** — the
 installer cannot overwrite a plugin that a loaded skin is using, and it quits partway
 through if it tries. See
 [Installing over a plugin that is in use](Quirks-and-Troubleshooting#installing-over-a-plugin-that-is-in-use).

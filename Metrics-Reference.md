@@ -35,7 +35,7 @@ Every measure value is also readable from **Lua** script measures (`SKIN:GetMeas
 
 ## GPU
 
-`Device=0,1,2…` = which GPU (0 = first detected, enumeration order). NVIDIA (NVML primary, NVAPI backup), AMD (ADLX primary, ADL2 legacy backup), and Intel (IGCL — single driverless API via `ControlLib.dll`, no backup) are supported simultaneously — whichever vendor(s) are present get enumerated. A metric a provider can't supply is filled from the vendor's backup provider (NVIDIA/AMD only), then from **Windows' own GPU counters** (`Usage`, `VramUsed`, `VramTotal` — the Win column below, since 2.1.6), then from a Windows DXGI/registry last resort for `Name`/`DriverVersion`. A blank cell below is a genuine hardware/SDK ceiling, not a bug.
+`Device=0,1,2…` = which GPU (0 = first detected, enumeration order). NVIDIA (NVML primary, NVAPI backup), AMD (ADLX primary, ADL2 legacy backup), and Intel (IGCL — single driverless API via `ControlLib.dll`, no backup) are supported simultaneously — whichever vendor(s) are present get enumerated. A metric a provider can't supply is filled from the vendor's backup provider (NVIDIA/AMD only — with one deliberate exception: NVAPI *overrides* NVML for `CoreClock` and `MemoryClock`, see below), then from **Windows' own GPU counters** (`Usage`, `VramUsed`, `VramTotal` — the Win column below, since 2.1.6), then from a Windows DXGI/registry last resort for `Name`/`DriverVersion`. A blank cell below is a genuine hardware/SDK ceiling, not a bug.
 
 ### Numeric metrics
 
@@ -82,18 +82,30 @@ PCIe 3.0 x16 on the dev machine's iGPU.
 
 They are two different measurements and both are real:
 
-- **`CoreClock`** is the P-state clock — the number MSI Afterburner, GPU-Z and HWiNFO show, read
-  from NVAPI.
+- **`CoreClock`** is the P-state clock — the number MSI Afterburner, GPU-Z and HWiNFO show,
+  read from **NVAPI**.
 - **`EffectiveClock`** is what NVML reports for the graphics clock, which is the sensor HWiNFO
-  calls *GPU Effective Clock*: an averaged figure.
+  calls *GPU Effective Clock*: a figure averaged over the sampling interval.
 
-On a card that is awake they are the same number. On a **power-gated laptop dGPU** they are not:
-an idle Optimus GTX 1650 reported 9 MHz where Afterburner showed 300. `nvidia-smi` agreed with
-NVML, so neither tool was wrong — they were reading different things. The plugin therefore
-ignores an NVML clock below 100 MHz for `CoreClock` and takes NVAPI's instead, while publishing
-NVML's reading as `EffectiveClock`.
+On a card that is awake they are the same number — an RTX 4060 under light load reads 510 MHz
+and 495 MHz. On a **power-gated laptop dGPU** they are nowhere near each other: an idle Optimus
+GTX 1650 reported 9 MHz where Afterburner showed 300. `nvidia-smi` agreed with NVML, so neither
+tool was wrong; they were reading different things.
 
-The 100 MHz floor is deliberately low: a desktop RTX 4060 idles at a legitimate 210 MHz.
+**Which source wins is decided by the source, not by the number (since 2.2.9).** Where NVAPI
+answers, NVAPI *owns* `CoreClock` and `MemoryClock` — it is the API the other tools on your
+machine read, so the plugin agrees with them by construction — and NVML's graphics clock is
+published as `EffectiveClock`. Where NVAPI is absent, NVML's reading stands as the only one
+available, and a [`Debug=2` dump](Configuring-Measures#debug--default-0) names NVML as its source so you
+can see that rather than infer it.
+
+> **2.2.3 to 2.2.8 did this with a threshold instead** — an NVML clock below 100 MHz was
+> ignored for `CoreClock` — and it was wrong in principle and in practice. A magnitude cannot
+> tell you whether a reading is valid: on a GTX 1650 doing light decode work, NVML returned
+> **150 MHz**, which is *above* the threshold, so it was taken as the core clock while every
+> other tool on that machine showed **375 MHz**. Thanks to Yincognito for arguing the point
+> and then supplying the data that proved it.
+
 `EffectiveClock` is NVIDIA-only — AMD exposes no such sensor, and Intel's `efficient` frequency
 is a different quantity (the efficient *minimum*, not a measurement).
 

@@ -251,6 +251,10 @@ Values that read `-1 (unsupported)` are expected for sensors your GPU doesn't ex
 what's most useful is spotting anything that looks *wrong* (e.g. clocks or temps off by an
 order of magnitude, or a metric stuck at `0`).
 
+Since 2.2.9 each value is followed by the API that produced it — `CoreClock = 5.1e+08 [NVAPI]`
+— so a report can say *which* provider is misbehaving rather than only that a number looks off.
+If a value disagrees with another tool, that bracket is the first thing to quote.
+
 ## Ping specifics
 
 - `Rtt` is milliseconds. On a timeout **or** an unresolved host it reads `9999` — a

@@ -111,6 +111,10 @@ Metric=usage
 Debug=2
 ```
 
+Since 2.2.9 each value in that dump is followed by the API that produced it — `[ADLX]`,
+`[ADL2]` or `[Windows]` — which answers this page's question directly: you can see, metric by
+metric, which path your driver is actually serving.
+
 For the raw sensor list, including sensors the plugin does not currently map,
 [`tools/adl2_probe.py`](https://github.com/Kurou-kun/NativeHardwareMonitor/blob/master/tools/adl2_probe.py)
 in the repository queries the driver directly and needs no build:

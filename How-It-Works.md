@@ -12,7 +12,7 @@ Plugin  →  Core  →  Module  →  Providers
 | **Plugin** | `source/Plugin/` | Rainmeter entry points (`Initialize`/`Reload`/`Update`/`Finalize`/`GetString`). Reads measure options, hands them to Core. | Rainmeter only — no hardware |
 | **Core** | `source/Core/` | `HardwareCore` singleton + poller. Deduplicates the gather so each category is read once per tick; `GetValue`/`GetString` are pure cache reads. | Modules only — no SDKs |
 | **Module** | `source/Core/Module.h` | **One class, shared by all ten categories.** Owns the per-device `Snapshot[]` cache and answers metric queries from it. Built with the provider its category uses. | Its provider — no SDKs |
-| *GpuResolver* | `source/Modules/GPU/` | The one exception, and an `IProvider` itself so the Module holds it like any other: the vendor-aware priority chain that assigns each GPU to the provider that wins for it, merges a backup's metrics into the gaps, and puts Windows' own counters behind both. | Providers |
+| *GpuResolver* | `source/Modules/GPU/` | The one exception, and an `IProvider` itself so the Module holds it like any other: the vendor-aware priority chain that assigns each GPU to the provider that wins for it, merges a backup's metrics into the gaps (letting NVAPI override NVML for the two NVIDIA clocks), puts Windows' own counters behind both, and stamps each value with the API that produced it. | Providers |
 | **Providers** | `source/Providers/<SDK>/` | Leaf nodes. **The only place an SDK is touched.** | One SDK each |
 
 ## The read path, one tick
@@ -72,6 +72,15 @@ whole application. Nothing in the plugin calls a driver from Rainmeter's thread 
 The trade is freshness: with no override, a value can be up to a second old, and a metric
 read right after a skin loads can return `-1` for a tick until the first gather completes.
 
+## Every value remembers which provider produced it
+
+Since 2.2.9 each reading carries the name of the API that supplied it, and a
+[`Debug=2` dump](Configuring-Measures#debug--default-0) prints it in square brackets. It costs one pointer
+per value: whoever drives a provider stamps the name, so the provider classes themselves know
+nothing about it. It exists because two providers can answer for the same metric and disagree —
+which is exactly what the NVIDIA clocks do on a gated laptop dGPU — and a dump that reports a
+number without its source turns a bug report into guesswork.
+
 ## GPU vendor fallback
 
 GPU is the only multi-provider category. NVIDIA, AMD, and Intel are enumerated
@@ -85,7 +94,13 @@ provider and a backup; Intel is a single driverless API:
 - **Any vendor:** Windows' own GPU counters *(since 2.1.6, behind all of the above)*
 
 Fallback is **per metric, not per card**: if the primary can't supply a given value, the
-vendor's backup fills just that one. Behind every vendor sits `WinApiGpuProvider`, which
+vendor's backup fills just that one.
+
+**One metric pair inverts that, deliberately.** For NVIDIA, NVAPI is not a fallback behind
+NVML — it *overrides* NVML for `CoreClock` and `MemoryClock` whenever it answers, because it is
+the API every other tool on the machine reads
+(see [CoreClock vs EffectiveClock](Metrics-Reference#coreclock-vs-effectiveclock-nvidia-since-223)).
+NVML's own reading is still published, as `EffectiveClock`. Behind every vendor sits `WinApiGpuProvider`, which
 reads the `GPU Engine` and `GPU Adapter Memory` performance counters — the ones Task
 Manager shows — plus DXGI for the memory totals, matched to a card by adapter LUID. It
 supplies only `Usage`, `VramUsed` and `VramTotal`, and it is merged last so a real vendor
