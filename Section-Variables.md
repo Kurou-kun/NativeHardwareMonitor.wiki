@@ -166,6 +166,39 @@ testing for them has to keep working whatever formatting arguments it passes.
 `package/Skins/NHM/sectionvariables.ini` shows the measure path and the section-variable
 path printing the same scaled text side by side.
 
+### Getting back to Rainmeter's formatting, if you need it
+
+The plugin cannot hand Rainmeter a *number* here — a section-variable export returns
+`LPCWSTR`, and the numeric channel (`Update()`'s `double`) belongs to a measure. But the
+skin can parse the text back, and then every meter option applies again:
+
+```ini
+[MeasureVram]
+Measure=Calc
+Formula=[NHM:GPU(vramused)]
+MinValue=0
+MaxValue=8589934592
+DynamicVariables=1
+
+[Vram]
+Meter=String
+MeasureName=MeasureVram
+Text=%1B
+AutoScale=1
+NumOfDecimals=1
+```
+
+That gives `2.4 GB`, and the same measure drives a `Bar` or a `Roundline` over the range.
+
+Worth being honest about the trade: this is a measure again, so if you need one measure per
+value anyway, declare the **plugin** measure instead — `Category=` / `Metric=` directly,
+with no text round-trip. The `Calc` form earns its place only when you want the hub pattern
+*and* something only Rainmeter can do, such as `Percentual` or a bar range.
+
+**`DynamicVariables=1` on the `Calc` is mandatory.** Without it the formula keeps the number
+it was parsed with when the skin loaded — a frozen reading, which looks like a plugin bug
+and is not one.
+
 ## From Lua
 
 `SKIN:ReplaceVariables` resolves section variables exactly as a meter option would, so a
