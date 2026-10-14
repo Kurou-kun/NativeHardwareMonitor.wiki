@@ -29,6 +29,10 @@ their own, which is unchanged.
 
 Jump to: [GPU](#gpu) · [CPU](#cpu) · [Memory](#memory) · [Network](#network) · [Storage](#storage) · [Ping](#ping) · [Battery](#battery) · [System](#system) · [Motherboard](#motherboard) · [Display](#display) · [Short names](#short-names-aliases)
 
+Metrics that are deliberately absent — CPU die temperature, motherboard fan speeds, AMD
+`EffectiveClock` — are listed with their reasons in
+[Metrics That Will Not Ship](Metrics-That-Will-Not-Ship).
+
 Every measure value is also readable from **Lua** script measures (`SKIN:GetMeasure(...):GetValue()` / `:GetStringValue()`); the `-1`/`-2` sentinels pass through as plain numbers. See [How It Works](How-It-Works#reading-from-lua). Any metric listed here can equally be read without a measure of its own — see [Section Variables](Section-Variables).
 
 ---
@@ -107,7 +111,9 @@ can see that rather than infer it.
 > and then supplying the data that proved it.
 
 `EffectiveClock` is NVIDIA-only — AMD exposes no such sensor, and Intel's `efficient` frequency
-is a different quantity (the efficient *minimum*, not a measurement).
+is a different quantity (the efficient *minimum*, not a measurement). The measured evidence, and
+why a computed stand-in is not shipped under this name, are in
+[Metrics That Will Not Ship](Metrics-That-Will-Not-Ship#effectiveclock-on-amd-and-intel).
 
 ### String metrics
 

@@ -168,6 +168,10 @@ number. Put string metrics in a `Meter=String` and reference `%1`. See
 
 There is no CPU temperature metric, and CPU `Voltage` usually reads `-1`.
 
+This is a scope decision, not a backlog item — see
+[Metrics That Will Not Ship](Metrics-That-Will-Not-Ship) for the full list and the rule behind
+them.
+
 Real per-core voltage and true die temperature (Tctl/Tdie) are only readable through
 Model-Specific Registers (MSR) or vendor SMU telemetry — both need a signed **kernel
 driver** plus a service to load it. This plugin ships a single user-mode DLL and installs
