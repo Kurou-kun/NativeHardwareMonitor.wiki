@@ -22,7 +22,7 @@ whatever you like.
 ## Syntax
 
 ```
-[<MeasureName>:<Category>(<Metric>[, <Device>[, <Decimals>]])]
+[<MeasureName>:<Category>(<Metric>[, <Device>[, <Decimals>[, <Scale>]]])]
 ```
 
 | Argument | Required | Default | Notes |
@@ -30,6 +30,7 @@ whatever you like.
 | `Metric` | yes | — | Same names and [aliases](Metrics-Reference#short-names-aliases) as `Metric=` on a measure |
 | `Device` | no | `0` | Same meaning as [`Device=`](Configuring-Measures#device--default-0) for that category |
 | `Decimals` | no | up to `3`, trailing zeros trimmed | `0`–`15`. Ignored by string metrics |
+| `Scale` | no | none — raw base unit | *Since 2.2.8.* `auto` / `auto1000`, or a divisor (leading `/` optional). Never applied to a negative value |
 
 One function per category — `GPU`, `CPU`, `Memory`, `Network`, `Storage`, `Ping`,
 `Battery`, `System`, `Motherboard`, `Display` — so the category is the function name:
@@ -40,6 +41,8 @@ One function per category — `GPU`, `CPU`, `Memory`, `Network`, `Storage`, `Pin
 [NHM:CPU(usage,, 0)]         ; device 0, rounded to a whole number
 [NHM:Storage(readspeed, 2)]  ; third disk
 [NHM:Display(count)]
+[NHM:Storage(freespace,, 1, auto)]   ; 80.1 G instead of 86021914624
+[NHM:CPU(clock,, 0, /1000000)]       ; hertz to megahertz
 ```
 
 An omitted middle argument is an empty string, which is why `[NHM:CPU(usage,,0)]`
@@ -96,11 +99,23 @@ DynamicVariables=1
 This is also the robust way to switch devices at runtime. `[NHM:GPU(usage, #device#)]` on
 a meter re-resolves on each update without reloading any measure.
 
-## Rounding
+## Rounding and scaling
 
-`NumOfDecimals` cannot help here: a section variable has already become text by the time
-the meter sees it, and `Text=` does not evaluate formulas. So the plugin does the
-printing — up to three decimals, trailing zeros trimmed:
+**Rainmeter's own formatting cannot reach a section variable that calls a plugin, and no
+syntax exists to make it.** `NumOfDecimals`, `AutoScale` and `Percentual` are meter options
+that act on a *measure's value*; a section variable has already become text by the time the
+meter sees it. Nor can you chain Rainmeter's section-variable modifiers onto the call —
+`[NHM:GPU(vramused):/1048576]` is not valid, because Rainmeter hands the whole
+`GPU(vramused):/1048576` selector to the plugin and substitutes whatever string comes back.
+(`:%`, `:/1024`, `:MaxValue` and `,decimals` are parsed only on the branch that reads a
+measure.)
+
+So the plugin does the printing, and the third and fourth arguments are the whole
+formatting surface there is.
+
+### Decimals
+
+Up to three decimals, trailing zeros trimmed:
 
 | Call | Result |
 |---|---|
@@ -112,6 +127,44 @@ printing — up to three decimals, trailing zeros trimmed:
 | `[NHM:GPU(voltage)]` | `-1` — [sentinels](Quirks-and-Troubleshooting#value-semantics) pass through unchanged |
 
 Pass `,,15` whenever a value feeds a formula or Lua and you want every digit.
+
+### Scale
+
+*Since 2.2.8.* Byte and hertz metrics arrive in raw base units, which is correct and
+unreadable. The fourth argument scales them:
+
+| Call | Result |
+|---|---|
+| `[NHM:Storage(freespace)]` | `86021914624` |
+| `[NHM:Storage(freespace,, 1, auto)]` | `80.1 G` |
+| `[NHM:Storage(freespace,, 1, auto1000)]` | `86.0 G` |
+| `[NHM:GPU(vramused,, 1, /1048576)]` | `3150.5` |
+| `[NHM:CPU(clock,, 0, /1000000)]` | `3400` |
+| `[NHM:GPU(voltage,, 1, auto)]` | `-1` — a sentinel is never scaled |
+
+`auto` is a deliberate copy of **`AutoScale=1`** on a measure, taken from Rainmeter's own
+`GetScaledValue`: the same 1024 table, the same ` k` / ` M` / ` G` / ` T` suffixes, and the
+same lone trailing space when the number was too small to scale. That space is why
+
+```ini
+Text=[NHM:Storage(freespace,, 1, auto)]B
+```
+
+reads `80.1 GB` at 86 GB and `512 B` at 512 bytes, exactly as `AutoScale=1` + `Text=%1B`
+would on a measure. `auto1000` is `AutoScale=2`. `AutoScale=1k`/`2k` have no equivalent —
+divide by `1024` yourself if you want kilo as the floor.
+
+Anything that is not `auto*` is read as a **divisor**, with an optional leading `/` so it
+looks like Rainmeter's `[Measure:/1000000]`. A divisor that does not parse (or is `0`) is
+ignored and the raw value is printed — a typo shows you a number you can recognise rather
+than a plausible lie.
+
+**A negative value is never scaled.** `-1` and `-2` are
+[sentinels](Quirks-and-Troubleshooting#value-semantics), not measurements, and a skin
+testing for them has to keep working whatever formatting arguments it passes.
+
+`package/Skins/NHM/sectionvariables.ini` shows the measure path and the section-variable
+path printing the same scaled text side by side.
 
 ## From Lua
 
@@ -155,5 +208,5 @@ Reading a metric keeps its category polling until the skin unloads.
 - An unknown metric name logs an error **once** and then returns `-1` quietly, rather than
   repeating the error on every update.
 - String metrics (`Name`, `DriverVersion`, `ThrottleReasons`, …) return their text and
-  ignore `Decimals`. Unlike the measure path, this works in any meter, since the result is
+  ignore `Decimals` and `Scale`. Unlike the measure path, this works in any meter, since the result is
   text before the meter ever sees it.
