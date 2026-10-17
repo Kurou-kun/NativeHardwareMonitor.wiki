@@ -75,6 +75,45 @@ Both from `Debug=2` dumps, which is the way to find out for your own hardware.
 Four live metrics became thirteen or fourteen. The gaps that remain are the hardware's, not
 the plugin's.
 
+## The complete PMLog sensor set on a Raphael APU (enumerated 2026-10-17)
+
+Rather than inferring from blank metrics, every `ADL_PMLOG_*` id was walked and its
+`supported` flag read. The Raphael iGPU exposes **17 of the 74** sensors the header defines:
+
+| id | sensor | sample | used for |
+|---:|---|---|---|
+| 1 | `CLK_GFXCLK` | 600 MHz | `CoreClock` |
+| 2 | `CLK_MEMCLK` | 3000 MHz | `MemoryClock` |
+| 3 | `CLK_SOCCLK` | 1200 MHz | — |
+| 7 | `CLK_VCNCLK` | 25 MHz | — |
+| 16 | `SOC_VOLTAGE` | 1204 mV | — |
+| 17 | `SOC_POWER` | 14 W | — |
+| 18 | `SOC_CURRENT` | 11 A | — |
+| 19 | `INFO_ACTIVITY_GFX` | 0 % | `Usage` |
+| 21 | `GFX_VOLTAGE` | 1345 mV | `Voltage` |
+| 23 | `ASIC_POWER` | 63 W | `TotalBoardPower` |
+| 28 | `TEMPERATURE_GFX` | 58 °C | `Temperature` |
+| 29 | `TEMPERATURE_SOC` | 63 °C | `Temperature` fallback |
+| 30 | `GFX_POWER` | 37 W | `Power` |
+| 31 | `GFX_CURRENT` | 27 A | — |
+| 35 | `THROTTLER_STATUS` | 0 | `ThrottleReasons` |
+| 40 | `BUS_SPEED` | 3 | `PcieLinkGen` |
+| 41 | `BUS_LANES` | 16 | `PcieLinkWidth` |
+
+**Confirmed absent on this chip:** `TEMPERATURE_EDGE`, `TEMPERATURE_MEM`,
+`TEMPERATURE_HOTSPOT`, `TEMPERATURE_INTAKE`, `FAN_RPM`, `FAN_PERCENTAGE`, `BOARD_POWER` and
+every throttle-percentage sensor.
+
+That matters because it is a **second, independent** API agreeing with the first: ADLX reports
+`ADLX_NOT_SUPPORTED` for hotspot, memory temperature, intake and fan on the same chip
+([Metrics Reference](Metrics-Reference#what-an-amd-apu-actually-answers-through-adlx-measured-2026-10-17)).
+Two vendor APIs, two independent "no". Those `-1`s are the silicon.
+
+The seven sensors marked **—** are real readings the plugin currently discards — SoC clock,
+voltage, power and current, the video-codec engine clock, and GFX current. They are AMD-only
+with no NVIDIA or Intel counterpart, so publishing them would mean metrics that are blank on
+most hardware; noted here rather than shipped.
+
 ## Why some of those are permanently blank
 
 - **`MaxCoreClock`** — comes from `ADL2_Overdrive5_ODParameters_Get`, which returns an error
