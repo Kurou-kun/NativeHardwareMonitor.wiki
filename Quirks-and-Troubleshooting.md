@@ -250,21 +250,29 @@ total `ModuleCount`.
 
 ## AMD PCIe gen/width unverified
 
-`PcieLinkGen` and `PcieLinkWidth` on the **ADLX** path are implemented but still not
-runtime-tested on AMD hardware — see [issue #3](https://github.com/Kurou-kun/NativeHardwareMonitor/issues/3).
-The NVIDIA/NVML path is verified.
+`PcieLinkGen` and `PcieLinkWidth` on the **ADLX** path are implemented and now known to
+execute correctly on AMD hardware, but have still never been seen returning a real link —
+see [issue #3](https://github.com/Kurou-kun/NativeHardwareMonitor/issues/3). The NVIDIA/NVML
+path is verified.
 
-**First AMD data point (2026-10-17, ADL2 not ADLX)**, on a Raphael iGPU: the plugin reports
-`PcieLinkGen = 3`, `PcieLinkWidth = 16`, while Windows' own PnP properties
-(`DEVPKEY_PciDevice_CurrentLinkSpeed` / `CurrentLinkWidth`) report **Gen 4, x16** for the
-same device. Width agrees; the generation is one step lower.
+**First AMD data point (2026-10-17), on a Raphael iGPU.** The ADLX path was instrumented and
+every call succeeds: `QueryInterface(IADLXGPU1)` returns `ADLX_OK`, `PCIBusType()` returns
+`ADLX_OK` with bus type **`PCI`** (enum value 1 — *not* `PCIE`, which is 3), and
+`PCIBusLaneWidth()` returns `ADLX_OK` with **0** lanes. So ADLX's answer for an on-die GPU is
+"this is not a PCI Express device", the mapping correctly publishes nothing, and ADL2's PMLog
+reading fills in behind it.
 
-That is most likely correct rather than wrong: a PCIe link down-trains when idle, so a live
-reading legitimately sits below the maximum, and Windows caches the trained-at-boot figure.
-The NVIDIA side behaves the same way. **Do not "fix" this by clamping to the maximum** — the
-whole point of the metric is the live state. What would settle it is a discrete AMD card
-under load, where the gen should climb back to its maximum; until then treat a gen below the
-card's rating as plausible, not as a bug.
+Three sources therefore disagree about the same device:
+
+| source | reading |
+|---|---|
+| ADLX | no PCIe bus, 0 lanes |
+| ADL2 (`ADL_PMLOG_BUS_SPEED` / `BUS_LANES`) | Gen 3, x16 |
+| Windows `DEVPKEY_PciDevice_CurrentLinkSpeed` / `Width` | Gen 4, x16 |
+
+On an integrated GPU, treat `PcieLinkGen` and `PcieLinkWidth` as **unreliable** — the device has
+no real link to describe and each API invents a different answer. On a discrete card the NVIDIA
+reading is verified; the AMD one still is not, which is what #3 is waiting for.
 
 ## Intel (IGCL) GPU — help verify
 
