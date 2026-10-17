@@ -84,6 +84,7 @@ plausible-looking reading where there is in fact no sensor.
 | `MemoryTemperature` | VRAM temp, °C | ✅ | ✅ | ✅ | ✅¹ | ✅ | ❌ |
 | `IntakeTemperature` | Intake air temp, °C | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ |
 | `VramUsed` / `VramTotal` | VRAM, bytes | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| `VramShared` | System memory in use by this adapter, bytes | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ |
 | `FanSpeed` | Fan speed, % | ✅ | ❌ | ✅ | ✅ | ✅ | ❌ |
 | `FanSpeedRPM` | Fan speed, RPM | ✅ | ✅ | ❌ | ✅¹ | ✅ | ❌ |
 | `Power` | Power draw, W | ✅ | ❌ | ✅ | ✅¹ | ✅ | ❌ |
@@ -110,6 +111,21 @@ on an AMD GPU. The ADL2 PMLog equivalents (`BUS_SPEED` / `BUS_LANES`) *are* test
 PCIe 3.0 x16 on the dev machine's iGPU.
 ³ **The entire IGCL column is implemented but not yet runtime-tested on Intel hardware** — the dev machine has no Intel GPU. Verify on Arc/Xe. Sensors the hardware doesn't populate self-report as unsupported.
 ⁴ IGCL exposes media engines **combined** (no encode/decode split), so `EncoderUsage` and `DecoderUsage` return the **same** media-engine utilization %.
+
+#### `VramShared` — the pool no vendor SDK can see (since 2.3.0)
+
+`VramUsed` is the adapter's **own** memory: a discrete card's VRAM, or on an integrated GPU
+the fixed carve-out the BIOS reserved for it — typically 512 MB regardless of what the GPU
+actually does. Work past that lands in system RAM, and no vendor SDK reports it: NVML, ADLX
+and IGCL each answer for the card's memory only.
+
+`VramShared` is that system-memory pool, read from the same `GPU Adapter Memory` counter
+Task Manager's GPU tab uses, so it is available on **any** adapter including one whose
+vendor SDK is missing. It is why a tool that sums both pools reads higher than `VramUsed`
+alone — on an AMD iGPU the gap is most of the real allocation.
+
+On a device with no dedicated memory at all, `VramUsed` and `VramShared` are deliberately
+the same number: there is one pool, and both names point at it.
 
 #### `CoreClock` vs `EffectiveClock` (NVIDIA, since 2.2.3)
 

@@ -206,7 +206,40 @@ junk value — it settles on the second tick.
 ## Clocks look tiny — they're in Hz
 
 All clocks report in **Hz**, converted from the SDK's MHz. A "5000" MHz core clock reads
-`5000000000`. Add `AutoScale=2k` to the meter (or divide) to display GHz/MHz.
+`5000000000`.
+
+**Do not use `AutoScale` for this.** It gives one decimal, so above 1 GHz it can only draw
+100 MHz steps — 1750 MHz and 1800 MHz both render as `1.8 GHz`, which looks like the plugin
+disagreeing with MSI Afterburner when the two in fact hold the identical number. It also
+destroys the `-1` sentinel, rendering an unsupported clock as `-0.0 kHz`. Divide instead,
+and keep the sentinel:
+
+```ini
+[Measure_Core_Clock_MHz]
+Measure=Calc
+Formula=(Measure_Core_Clock < 0 ? -1 : Round(Measure_Core_Clock / 1000000))
+```
+
+The reference skins do exactly this as of 2.3.0; before that they used `AutoScale=2k` and
+had the rounding problem described above.
+
+## Windows GPU counters silently supplied nothing — fixed in 2.3.0
+
+**Symptom:** on a machine whose vendor SDK is missing — an AMD GPU with no ADLX, an Intel GPU
+with no `ControlLib.dll` — every GPU metric read `-1` even though a `Debug=2` dump said
+`GpuResolver: Windows GPU counters attached to N of N device(s)`.
+
+**Cause:** the Windows counters are matched to a device by the adapter's LUID, which PDH
+spells into its instance names as `luid_0x00000000_0x0000EFE0_phys_0` — **uppercase** hex on
+current Windows builds. The plugin built its key with `swprintf`'s `%x`, which is lowercase,
+and compared with a case-sensitive `find`. The two therefore matched only on an adapter whose
+LUID happened to contain no hex letter at all, and silently matched nothing on one that did —
+so the fallback that exists precisely for SDK-less hardware contributed nothing, on every
+metric, without logging a thing.
+
+**Fixed in 2.3.0**: the comparison is case-insensitive, and a dump's provider section now
+lists each DXGI adapter with the LUID key it will match on, so the pairing can be checked
+rather than assumed.
 
 ## RAM identity may say `Unknown`
 
@@ -217,9 +250,21 @@ total `ModuleCount`.
 
 ## AMD PCIe gen/width unverified
 
-`PcieLinkGen` and `PcieLinkWidth` on the AMD/ADLX path are implemented but not yet
-runtime-tested on AMD hardware. Treat them as provisional until confirmed on an AMD GPU;
-the NVIDIA/NVML path for the same metrics is verified.
+`PcieLinkGen` and `PcieLinkWidth` on the **ADLX** path are implemented but still not
+runtime-tested on AMD hardware — see [issue #3](https://github.com/Kurou-kun/NativeHardwareMonitor/issues/3).
+The NVIDIA/NVML path is verified.
+
+**First AMD data point (2026-10-17, ADL2 not ADLX)**, on a Raphael iGPU: the plugin reports
+`PcieLinkGen = 3`, `PcieLinkWidth = 16`, while Windows' own PnP properties
+(`DEVPKEY_PciDevice_CurrentLinkSpeed` / `CurrentLinkWidth`) report **Gen 4, x16** for the
+same device. Width agrees; the generation is one step lower.
+
+That is most likely correct rather than wrong: a PCIe link down-trains when idle, so a live
+reading legitimately sits below the maximum, and Windows caches the trained-at-boot figure.
+The NVIDIA side behaves the same way. **Do not "fix" this by clamping to the maximum** — the
+whole point of the metric is the live state. What would settle it is a discrete AMD card
+under load, where the gen should climb back to its maximum; until then treat a gen below the
+card's rating as plausible, not as a bug.
 
 ## Intel (IGCL) GPU — help verify
 
