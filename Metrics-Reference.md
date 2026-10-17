@@ -121,8 +121,14 @@ and IGCL each answer for the card's memory only.
 
 `VramShared` is that system-memory pool, read from the same `GPU Adapter Memory` counter
 Task Manager's GPU tab uses, so it is available on **any** adapter including one whose
-vendor SDK is missing. It is why a tool that sums both pools reads higher than `VramUsed`
-alone — on an AMD iGPU the gap is most of the real allocation.
+vendor SDK is missing. On an AMD iGPU it is usually several times larger than `VramUsed`.
+
+**It is not what MSI Afterburner's "memory usage" shows.** Measured on a two-GPU machine
+(2026-10-17), Afterburner reports the same figure this plugin publishes as `VramUsed`, to the
+decimal — 3,793.41 MB against NVML's 3,793.4 MB on an RTX 4060, and 13.20 MB against ADLX's
+13.0 MB on a Raphael iGPU — not the sum of both pools (which would have been 4,099 MB and
+47.1 MB). So if `VramUsed` disagrees with Afterburner on your card, the shared pool is not the
+explanation; compare the provider tag in a `Debug=2` dump instead.
 
 On a device with no dedicated memory at all, `VramUsed` and `VramShared` are deliberately
 the same number: there is one pool, and both names point at it.
