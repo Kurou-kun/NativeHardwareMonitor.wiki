@@ -137,6 +137,32 @@ Microsoft.WinDbg`) so the hung process survives:
 cdbX64.exe -pv -p <pid> -c "~0kn; q"
 ```
 
+## "Invalid package" on Rainmeter 4.5 - fixed in 2.3.0
+
+**Symptom:** the Skin Installer refuses the download outright:
+
+> Invalid package: NativeHardwareMonitor_x.y.z.rmskin
+> The Skin Packager tool must be used to create valid .rmskin packages.
+
+The message blames the file, so the natural response is to re-download it. That will not help:
+the published packages are intact, and checking the size and SHA256 against the release page
+confirms it.
+
+**Cause:** `RMSKIN.ini` inside the package was saved with a UTF-8 **byte order mark**. Rainmeter
+4.5's installer then reads the first line as `<EF BB BF>[rmskin]` instead of `[rmskin]`, never
+finds the section, and rejects the whole package. **Rainmeter 5 tolerates the BOM**, which is why
+it was never seen during development.
+
+**Affected releases: 2.1.2, 2.1.3, 2.1.4, 2.1.6, 2.1.8, 2.2.5, 2.2.7 and 2.2.9.** On Rainmeter
+4.5 the only one of those that installs is **2.0.0**, which predates the BOM.
+
+**If you are on an affected release and cannot upgrade yet**, either update Rainmeter to 5.x, or
+unpack the `.rmskin` as a zip and copy `Plugins\64bit\NativeHardwareMonitor.dll` into
+`%APPDATA%\Rainmeter\Plugins\` by hand ([Option A](Installation#option-a--drop-in-the-dll)).
+
+Fixed in 2.3.0 - and `tools/build-package.ps1` now writes `RMSKIN.ini` into the archive
+normalised (no BOM, CRLF), so an editor cannot reintroduce it.
+
 ## Installing over a plugin that is in use
 
 The skin installer cannot replace `%APPDATA%\Rainmeter\Plugins\NativeHardwareMonitor.dll`
