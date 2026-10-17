@@ -50,10 +50,9 @@ Substitute="-1":"n/a"
 ```
 
 **`AutoScale` breaks this**, which is worth knowing before you reach for it. AutoScale rewrites
-the number before `Substitute` ever sees it, so `-1` arrives as something like `-0.0` and the
-rule never matches. It is also the wrong tool for clocks in the first place: it gives one
-decimal, so above 1 GHz it rounds 1750 MHz and 1800 MHz to the same `1.8 GHz`. For clocks,
-convert to MHz yourself and keep the sentinel intact:
+the number before `Substitute` ever sees it, so `-1` arrives as `-0.0` and the rule never
+matches. `NumOfDecimals` does not rescue it either — it only makes the mangled value longer
+(`-0.00`). For clocks, convert to MHz yourself and keep the sentinel intact:
 
 ```ini
 [Measure_Core_Clock_MHz]

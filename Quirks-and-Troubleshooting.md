@@ -211,11 +211,19 @@ All clocks report in **Hz**, converted from the SDK's MHz. A "5000" MHz core clo
 `AutoScale=2k` on the measure works and gives you `1.8 GHz`. **Know what it costs before you
 use it**, because both costs are easy to mistake for plugin bugs:
 
-- **One decimal, so above 1 GHz you only get 100 MHz steps.** 1750 MHz and 1800 MHz both render
-  as `1.8 GHz`. A skin showing that next to MSI Afterburner looks like the plugin disagreeing
-  with it when the two hold the identical number — this is exactly what happened on the forum.
-- **It mangles the `-1` sentinel.** An unsupported clock becomes `-0.0 kHz`, which reads as a
-  broken sensor rather than an absent one, and `Substitute="-1":"n/a"` can no longer match it.
+- **It defaults to one decimal, which above 1 GHz is 100 MHz steps.** 1750 MHz and 1800 MHz both
+  render as `1.8 GHz`. A skin showing that next to MSI Afterburner looks like the plugin
+  disagreeing with it when the two hold the identical number — this is exactly what happened on
+  the forum. **`NumOfDecimals` fixes it**, and is the thing most skins forget to set: measured on
+  Rainmeter 5.0.0.5293 with a 3105 MHz clock, `AutoScale=2k` alone gives `3.1 GHz`, with
+  `NumOfDecimals=2` gives `3.10 GHz`, and with **`NumOfDecimals=3` gives `3.105 GHz`** — exact to
+  the megahertz. So if you want GHz, use `AutoScale=2k` *and* `NumOfDecimals=3`, never AutoScale
+  on its own.
+- **It mangles the `-1` sentinel, and `NumOfDecimals` does not help.** An unsupported clock
+  becomes `-0.0 kHz` (or `-0.00 kHz`), which reads as a broken sensor rather than an absent one,
+  and `Substitute="-1":"n/a"` cannot match it — the substitution runs after the scaling, so there
+  is no longer a `-1` to find. Verified both ways on the same skin: with AutoScale the Substitute
+  does nothing, without it the meter prints `n/a`. This one has no AutoScale-side fix.
 
 If you want exact values and a surviving sentinel, convert yourself instead:
 
