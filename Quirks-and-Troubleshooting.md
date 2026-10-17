@@ -208,11 +208,16 @@ junk value — it settles on the second tick.
 All clocks report in **Hz**, converted from the SDK's MHz. A "5000" MHz core clock reads
 `5000000000`.
 
-**Do not use `AutoScale` for this.** It gives one decimal, so above 1 GHz it can only draw
-100 MHz steps — 1750 MHz and 1800 MHz both render as `1.8 GHz`, which looks like the plugin
-disagreeing with MSI Afterburner when the two in fact hold the identical number. It also
-destroys the `-1` sentinel, rendering an unsupported clock as `-0.0 kHz`. Divide instead,
-and keep the sentinel:
+`AutoScale=2k` on the measure works and gives you `1.8 GHz`. **Know what it costs before you
+use it**, because both costs are easy to mistake for plugin bugs:
+
+- **One decimal, so above 1 GHz you only get 100 MHz steps.** 1750 MHz and 1800 MHz both render
+  as `1.8 GHz`. A skin showing that next to MSI Afterburner looks like the plugin disagreeing
+  with it when the two hold the identical number — this is exactly what happened on the forum.
+- **It mangles the `-1` sentinel.** An unsupported clock becomes `-0.0 kHz`, which reads as a
+  broken sensor rather than an absent one, and `Substitute="-1":"n/a"` can no longer match it.
+
+If you want exact values and a surviving sentinel, convert yourself instead:
 
 ```ini
 [Measure_Core_Clock_MHz]
@@ -220,8 +225,20 @@ Measure=Calc
 Formula=(Measure_Core_Clock < 0 ? -1 : Round(Measure_Core_Clock / 1000000))
 ```
 
-The reference skins do exactly this as of 2.3.0; before that they used `AutoScale=2k` and
-had the rounding problem described above.
+```ini
+MeasureName=Measure_Core_Clock_MHz
+Postfix=" MHz"
+NumOfDecimals=0
+```
+
+The `< 0` branch is not optional: without it `-1` divides to `-0.000001`, rounds to `0`, and the
+skin shows a plausible `0 MHz` where there is no sensor at all.
+
+**Do not combine the two.** `AutoScale` on the `_MHz` measure scales an already-scaled number —
+1800 becomes `1.8 k`. Point `AutoScale` at the raw measure, or use the Calc, never both.
+
+The reference skins use the Calc form as of 2.3.0; before that they used `AutoScale=2k` and had
+the rounding problem described above.
 
 ## Windows GPU counters silently supplied nothing — fixed in 2.3.0
 
