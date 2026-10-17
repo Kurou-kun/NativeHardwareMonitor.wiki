@@ -24,11 +24,28 @@ That's the whole install. The plugin loads on demand when a skin uses it.
 ## Option A2 — install the .rmskin package
 
 A release `.rmskin` carries both architecture DLLs and the `NHM` skins, and
-puts a copy of the plugin in `@Vault` for later reuse. It opens **`NHM\overview.ini`** when it
-finishes — one panel with CPU, memory, GPU, network and drive at a glance. The per-category
-skins (`gpu.ini`, `cpu.ini`, `network.ini`, …) install alongside it as variants of the same
-config: they show every metric the plugin exposes, with `Debug=2` set, and are what to open
-when something needs diagnosing. Since 2.2.9 `gpu.ini`, `cpu.ini` and `network.ini` start with
+puts a copy of the plugin in `@Vault` for later reuse. It opens **`NHM\overview\overview.ini`**
+when it finishes — one panel with CPU, memory, GPU, network and drive at a glance.
+
+The per-category skins show every metric the plugin exposes, with `Debug=2` set, and are what to
+open when something needs diagnosing. **Each is its own config in its own folder**, so any number
+of them can run at the same time:
+
+```
+Skins\NHM\
+    @Resources\Styles.inc      one palette and style set, shared by all of them
+    @Resources\lua_test.lua
+    overview\overview.ini
+    gpu\gpu.ini
+    cpu\cpu.ini
+    network\network.ini
+    ...
+```
+
+Before 2.3.1 they were variants of a single `NHM` config, which meant Rainmeter would only run
+one at a time — opening `cpu.ini` closed `gpu.ini`. Upgrading leaves the old flat `.ini` files
+behind in `Skins\NHM\`; the installer never deletes, so remove those by hand if you want the
+folder tidy. Since 2.2.9 `gpu.ini`, `cpu.ini` and `network.ini` start with
 a variable — `device=0`, and `adapter=0` for the network one — that every measure in the file
 reads, so pointing the whole skin at a second GPU, a different CPU core or another adapter is
 one edit and a refresh. (`display.ini` instead shows two monitors side by side on purpose.) **Close Rainmeter first** — the
