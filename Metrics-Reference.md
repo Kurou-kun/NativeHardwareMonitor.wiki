@@ -112,6 +112,28 @@ PCIe 3.0 x16 on the dev machine's iGPU.
 ³ **The entire IGCL column is implemented but not yet runtime-tested on Intel hardware** — the dev machine has no Intel GPU. Verify on Arc/Xe. Sensors the hardware doesn't populate self-report as unsupported.
 ⁴ IGCL exposes media engines **combined** (no encode/decode split), so `EncoderUsage` and `DecoderUsage` return the **same** media-engine utilization %.
 
+#### What an AMD APU actually answers through ADLX (measured 2026-10-17)
+
+The matrix above is per-**API**: a ✅ means the provider implements the metric, not that your
+silicon has the sensor. On an **integrated** Radeon the two diverge sharply. Measured on a
+Raphael iGPU with Adrenalin 25.10, querying ADLX's own
+`IADLXGPUMetricsSupport::IsSupportedGPU*` alongside the metric calls:
+
+| metric | ADLX says supported | call returns |
+|---|:---:|---|
+| `Usage`, `CoreClock`, `MemoryClock`, `Temperature`, `VramUsed`, `Voltage` | ✅ | value |
+| `HotspotTemperature` | ❌ | `ADLX_NOT_SUPPORTED` |
+| `MemoryTemperature` | *(no support query exists)* | `ADLX_NOT_SUPPORTED` |
+| `IntakeTemperature` | ❌ | `ADLX_NOT_SUPPORTED` |
+| `FanSpeed` | ❌ | `ADLX_NOT_SUPPORTED` |
+| `TotalBoardPower` | ❌ | `ADLX_NOT_SUPPORTED` |
+
+Every support query itself returned `ADLX_OK`, so these are the driver's own answers, not
+failures to ask. **A `-1` for any of those on an APU is correct and final** — there is no
+hotspot diode, no fan of the GPU's own, and no board-level power rail to read. Do not open a
+bug for them; `TotalBoardPower` may still appear from ADL2's PMLog, which exposes a different
+sensor set.
+
 #### `VramShared` — the pool no vendor SDK can see (since 2.3.0)
 
 `VramUsed` is the adapter's **own** memory: a discrete card's VRAM, or on an integrated GPU
