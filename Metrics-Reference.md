@@ -35,6 +35,35 @@ Metrics that are deliberately absent — CPU die temperature, motherboard fan sp
 
 Every measure value is also readable from **Lua** script measures (`SKIN:GetMeasure(...):GetValue()` / `:GetStringValue()`); the `-1`/`-2` sentinels pass through as plain numbers. See [How It Works](How-It-Works#reading-from-lua). Any metric listed here can equally be read without a measure of its own — see [Section Variables](Section-Variables).
 
+### Showing `-1` as something friendlier
+
+`-1` is left as a plain number on purpose, so a skin can decide what to do with it. The
+one-line way to hide it is `Substitute` on the meter:
+
+```ini
+[Meter_HotspotTemp]
+Meter=String
+MeasureName=Measure_Hotspot
+Text=%1
+Postfix=" C"
+Substitute="-1":"n/a"
+```
+
+**`AutoScale` breaks this**, which is worth knowing before you reach for it. AutoScale rewrites
+the number before `Substitute` ever sees it, so `-1` arrives as something like `-0.0` and the
+rule never matches. It is also the wrong tool for clocks in the first place: it gives one
+decimal, so above 1 GHz it rounds 1750 MHz and 1800 MHz to the same `1.8 GHz`. For clocks,
+convert to MHz yourself and keep the sentinel intact:
+
+```ini
+[Measure_Core_Clock_MHz]
+Measure=Calc
+Formula=(Measure_Core_Clock < 0 ? -1 : Round(Measure_Core_Clock / 1000000))
+```
+
+Without the `< 0` branch the sentinel divides away to `0` and the skin shows `0 MHz` — a
+plausible-looking reading where there is in fact no sensor.
+
 ---
 
 ## GPU
