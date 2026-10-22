@@ -43,9 +43,9 @@ Skins\NHM\
 ```
 
 Before 2.3.1 they were variants of a single `NHM` config, which meant Rainmeter would only run
-one at a time — opening `cpu.ini` closed `gpu.ini`. Upgrading leaves the old flat `.ini` files
-behind in `Skins\NHM\`; the installer never deletes, so remove those by hand if you want the
-folder tidy. Since 2.2.9 `gpu.ini`, `cpu.ini` and `network.ini` start with
+one at a time — opening `cpu.ini` closed `gpu.ini`. Upgrading needs no cleanup: the installer
+moves the existing `Skins\NHM` aside to `Skins\@Backup\NHM` and installs a fresh one, so the old
+flat `.ini` files do not linger (the next install replaces that backup). Since 2.2.9 `gpu.ini`, `cpu.ini` and `network.ini` start with
 a variable — `device=0`, and `adapter=0` for the network one — that every measure in the file
 reads, so pointing the whole skin at a second GPU, a different CPU core or another adapter is
 one edit and a refresh. (`display.ini` instead shows two monitors side by side on purpose.) **Close Rainmeter first** — the

@@ -104,6 +104,32 @@ refreshes slowly — a true 1-second speed shown at your chosen display rate.
 > sampling floor for the whole category. To make a single measure update *slower* on
 > screen, use `UpdateDivider` on that measure — it's free and doesn't touch sampling.
 
+### `TemperatureUnit` — default `C` *(2.3.2+)*
+
+`C`, `F` or `K` (either case): Celsius, Fahrenheit or Kelvin for the temperature metrics —
+GPU `Temperature`, `HotspotTemperature`, `MemoryTemperature`, `IntakeTemperature` and
+Storage `Temperature`. Every other metric ignores it.
+
+```ini
+[MeasureGpuTemp]
+Measure=Plugin
+Plugin=NativeHardwareMonitor
+Category=GPU
+Metric=temp
+TemperatureUnit=F
+```
+
+- `-1` (unsupported) and `-2` (error) are **never converted** — a missing sensor stays `-1`
+  in every unit, instead of turning into a believable 30.2 °F the way a hand-written
+  `C*1.8+32` Calc would.
+- On a **hub measure** (no `Category=`) it also applies to the section variables it serves:
+  a hub with `TemperatureUnit=F` makes `[NHM:GPU(temp)]` Fahrenheit.
+- **Any other value disables the measure:** it reads `-2`, its section variables read `-2`,
+  and the Rainmeter log says `TemperatureUnit=… is not C, F or K - measure disabled`
+  regardless of `Debug`. `Fahrenheit` spelled out is rejected on purpose, not guessed at.
+- A `Bar` on a temperature needs its `MaxValue` set for the new unit (0–100 °C is 32–212 °F).
+- `Debug=2` dumps always show Celsius — what the hardware reported.
+
 ### `Debug` — default `0`
 
 Diagnostic logging to the Rainmeter log (About → Log), plus an optional metric dump.
@@ -167,6 +193,8 @@ Metric=CoreClock
 Meter=String
 MeasureName=MeasureCoreClock
 AutoScale=2k
+; without this AutoScale shows one decimal: 1750 and 1800 MHz both read 1.8 GHz
+NumOfDecimals=3
 Text=Core: %1Hz
 
 ; string — must be a String meter
@@ -183,9 +211,11 @@ Text=%1
 
 ## Units at a glance
 
-- Clocks: **Hz** (converted from MHz — use `AutoScale=2k`).
+- Clocks: **Hz** (converted from MHz — `AutoScale=2k` needs `NumOfDecimals=3` to be exact, and
+  shows `-1` as `-0.0 kHz`; see [Quirks](Quirks-and-Troubleshooting#clocks-look-tiny--theyre-in-hz)).
 - Sizes / throughput: **bytes** (or bytes/sec).
 - Percentages: `0–100`.
+- Temperatures: **°C**, or °F / K with [`TemperatureUnit`](#temperatureunit--default-c-232).
 - Network link speed: **bits/sec**.
 
 Full per-metric detail: **[Metrics Reference](Metrics-Reference)**.

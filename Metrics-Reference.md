@@ -2,7 +2,7 @@
 
 All `Category` and `Metric` values are **case-insensitive and whitespace-trimmed** (`Category=GPU`, `gpu`, ` GpU ` are identical).
 
-Units: clocks are reported in **Hz** (converted from MHz — use `AutoScale=2k` in the meter). Sizes are in **bytes**. Percentages are `0–100`.
+Units: clocks are reported in **Hz** (converted from MHz — in a meter use `AutoScale=2k` *with* `NumOfDecimals=3`, or a Calc; see [Quirks](Quirks-and-Troubleshooting#clocks-look-tiny--theyre-in-hz)). Temperatures are **°C** unless the measure sets [`TemperatureUnit`](Configuring-Measures#temperatureunit--default-c-232). Sizes are in **bytes**. Percentages are `0–100`.
 
 **`Count`** works in *every* category: it returns how many devices that category has, so a
 skin can clamp a `Device=` index against the real number instead of a hardcoded maximum.
